@@ -1,0 +1,90 @@
+name: Windows installer
+
+# Push a v* tag to publish a release, or run it by hand with a tag name.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to publish, e.g. v1.0.0'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Check the installer is Arabic
+        run: |
+          node -e "const {LangConfigurator}=require('app-builder-lib/out/targets/nsis/nsisLang.js');const c=new LangConfigurator(require('./package.json').build.nsis);console.log('installer languages:',JSON.stringify(c.langs));if(c.langs.length!==1||c.langs[0]!=='ar_SA'){console.error('installer is NOT Arabic-only');process.exit(1)}"
+
+      - name: Build the NSIS installer
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Smoke test the built app
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked/*.exe | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Write-Host "testing $($exe.FullName)"
+          New-Item -ItemType Directory -Force -Path smoke | Out-Null
+          & $exe.FullName --smoke
+          if ($LASTEXITCODE -ne 0) { Get-Content smoke/report.json -ErrorAction SilentlyContinue; exit 1 }
+          Get-Content smoke/report.json
+
+      - name: Install the installer and smoke test the installed app
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/*.exe | Where-Object { $_.Name -like 'Cashly-Setup-*' } | Select-Object -First 1
+          Write-Host "installing $($setup.FullName)"
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $installed = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter 'Cashly.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $installed) { throw 'the installer did not put Cashly.exe on the machine' }
+          Write-Host "installed at $($installed.FullName)"
+          Remove-Item -Recurse -Force smoke -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path smoke | Out-Null
+          & $installed.FullName --smoke
+          if ($LASTEXITCODE -ne 0) { Get-Content smoke/report.json -ErrorAction SilentlyContinue; exit 1 }
+          Get-Content smoke/report.json
+
+      - name: Keep the smoke screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke/*.png
+          if-no-files-found: warn
+
+      - name: Show the artifact
+        shell: bash
+        run: |
+          ls -la dist/*.exe
+          sha256sum dist/*.exe
+          du -h dist/*.exe
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          name: Cashly ${{ github.event.inputs.version || github.ref_name }}
+          body: |
+            Cashly ${{ github.event.inputs.version || github.ref_name }} — Windows installer (x64).
+
+            المصاريف والالتزامات اليومية والشهرية، المدفوع بيخصم من الإجمالي، تصنيفات، تبويب فويسات، عربي RTL، وكل البيانات على جهازك.
+          files: dist/Cashly-Setup-*.exe
+          fail_on_unmatched_files: true
