@@ -53,6 +53,7 @@ const MOCK = `
     importVoice: async () => ({ ok: true, file: 'note-imported.mp3', bytes: 2048, original: 'فكرة.mp3' }),
     deleteVoice: async () => ({ ok: true }),
     missingVoices: async () => [],
+    exportReport: async () => ({ ok: true, path: 'report.html' }),
     exportBackup: async () => ({ ok: false, canceled: true }),
     importBackup: async () => ({ ok: false, canceled: true }),
     minimize: async () => {}, toggleMaximize: async () => {}, close: async () => {}, isMaximized: async () => false

@@ -216,6 +216,16 @@ async function main() {
   await sleep(500);
   check('data survives a reload', (await evaluate('document.querySelector("#homeHero .hero-value").textContent')).startsWith('6,410'));
 
+  await evaluate('document.querySelector("#menuBtn").click()');
+  await sleep(200);
+  check('the menu opens from the three dots', await evaluate('!document.querySelector("#menu").hidden'));
+  await evaluate('document.querySelector("[data-menu=report]").click()');
+  await sleep(350);
+  check('the report screen opens', await evaluate('!document.querySelector("#view-report").hidden'));
+  check('the report carries the month figures', (await evaluate('document.querySelector("#reportObligations").textContent')).includes('6,410'));
+  check('the report has four panels', (await evaluate('document.querySelectorAll("#view-report .panel").length')) === 4);
+  const reportShot = await shot('06-report-dark');
+
   await evaluate('document.querySelector("#openSettings").click()');
   await waitFor('!document.querySelector("#settingsModal").hidden');
   await evaluate('document.querySelector("#themeSwitch").click()');
@@ -223,14 +233,14 @@ async function main() {
   check('light theme switches on', (await evaluate('document.documentElement.dataset.theme')) === 'light');
   await evaluate('document.querySelector("[data-close=settingsModal]").click()');
   await sleep(250);
-  const lightHome = await shot('06-home-light');
+  const lightHome = await shot('07-home-light');
   await evaluate('document.querySelector("[data-tab=expenses]").click()');
   await sleep(300);
-  const lightExp = await shot('07-expenses-light');
+  const lightExp = await shot('08-expenses-light');
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-  console.log(`shots: ${homeShot}, ${expShot}, ${paidShot}, ${debtShot}, ${noteShot}, ${lightHome}, ${lightExp}`);
+  console.log(`shots: ${homeShot}, ${expShot}, ${paidShot}, ${debtShot}, ${noteShot}, ${reportShot}, ${lightHome}, ${lightExp}`);
 
   ws.close();
   chrome.kill('SIGKILL');

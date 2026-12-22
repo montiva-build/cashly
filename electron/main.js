@@ -342,6 +342,21 @@ app.whenReady().then(() => {
     return { ok: true, state };
   });
 
+  ipcMain.handle('report:export', async (_e, html) => {
+    const res = await dialog.showSaveDialog(win, {
+      title: 'حفظ التقرير',
+      defaultPath: path.join(app.getPath('documents'), `cashly-report-${new Date().toISOString().slice(0, 10)}.html`),
+      filters: [{ name: 'تقرير', extensions: ['html'] }],
+    });
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+    try {
+      await fsp.writeFile(res.filePath, String(html || ''), 'utf8');
+      return { ok: true, path: res.filePath };
+    } catch (err) {
+      return { ok: false, error: 'مش قادر أكتب الملف' };
+    }
+  });
+
   ipcMain.handle('win:minimize', () => win?.minimize());
   ipcMain.handle('win:toggle-maximize', () => {
     if (!win) return false;

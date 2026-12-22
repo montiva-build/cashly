@@ -8,7 +8,7 @@ import {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const CUR = 'ج.م';
-const TABS = ['home', 'daily', 'expenses', 'paid', 'debts', 'notes'];
+const TABS = ['home', 'report', 'daily', 'expenses', 'paid', 'debts', 'notes'];
 
 let state = emptyState();
 let tab = 'home';
@@ -86,6 +86,8 @@ function render() {
   if (tab === 'paid') renderPaid();
   if (tab === 'debts') renderDebts();
   if (tab === 'notes') renderNotes();
+  if (tab === 'report') renderReport();
+  $('#menuVersion').textContent = appInfo.version ? `Cashly ${appInfo.version}` : 'Cashly';
 }
 
 function go(next) {
@@ -846,7 +848,108 @@ function renderLock() {
   pass.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#loginSubmit').click(); });
 }
 
+
+/* ---------------- report ---------------- */
+
+function reportRows(rows) {
+  return rows.map(([label, value, tone]) => `<div class="rep-row"><span>${label}</span><b class="${tone || ''}">${value}</b></div>`).join('');
+}
+
+function renderReport() {
+  const s = monthSummary(state, cursor.year, cursor.month);
+  const d = debtsSummary(state);
+  $('#reportMonth').textContent = monthLabel(cursor.year, cursor.month);
+  $('#reportHero').innerHTML = heroCard({
+    label: 'إجمالي المسدد في الشهر',
+    value: s.paid.total,
+    note: `${s.paid.itemsCount} بند اتسدد · ${money(s.expenses.incomeTotal)} ${CUR} دخل`,
+    percent: s.obligations.percentPaid,
+  });
+  $('#reportObligations').innerHTML = reportRows([
+    ['عدد الالتزامات', String(s.obligations.count)],
+    ['الإجمالي', moneyTxt(s.obligations.total)],
+    ['المسدد', moneyTxt(s.obligations.paid), 'green'],
+    ['المتبقي', moneyTxt(s.obligations.remaining), 'gold'],
+    ['التزامات لسه متبقية', String(s.obligations.pendingCount)],
+  ]);
+  $('#reportCategories').innerHTML = s.expenses.byCategory.length
+    ? reportRows(s.expenses.byCategory.map((c) => [`مصروف ${c.name}`, moneyTxt(c.total)]).concat([
+      ['إجمالي المصاريف', moneyTxt(s.expenses.total)],
+      ['مسدد', moneyTxt(s.expenses.paid), 'green'],
+      ['متبقي', moneyTxt(s.expenses.due), 'gold'],
+      ['دخل', moneyTxt(s.expenses.incomeTotal)],
+    ]))
+    : reportRows([['إجمالي المصاريف', moneyTxt(0)], ['دخل', moneyTxt(0)]]);
+  $('#reportPaid').innerHTML = reportRows([
+    ['بنود مسددة', String(s.paid.itemsCount)],
+    ['التزامات', String(s.paid.obligationsCount)],
+    ['مصاريف', String(s.paid.expensesCount)],
+    ['إجمالي المسدد', moneyTxt(s.paid.total), 'green'],
+  ]);
+  $('#reportDebts').innerHTML = reportRows([
+    ['عدد المبالغ', String(d.count)],
+    ['إجمالي الديون', moneyTxt(d.total)],
+    ['اتسدد', moneyTxt(d.paid), 'green'],
+    ['الباقي', moneyTxt(d.remaining), 'gold'],
+  ]);
+}
+
+function reportHtml() {
+  const s = monthSummary(state, cursor.year, cursor.month);
+  const d = debtsSummary(state);
+  const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>تقرير ${monthLabel(cursor.year, cursor.month)}</title>
+<style>
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#fff;color:#111;padding:32px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:24px 0 8px;color:#8a6a1f}
+table{border-collapse:collapse;width:100%;max-width:560px}
+td{border-bottom:1px solid #e6e2d8;padding:7px 4px;font-size:14px}
+td:last-child{text-align:left;font-weight:700}
+.muted{color:#666;font-size:12px}
+</style></head><body>
+<h1>Cashly — تقرير ${monthLabel(cursor.year, cursor.month)}</h1>
+<div class="muted">اتولد في ${new Date().toLocaleString('ar-EG')}</div>
+<h2>الالتزامات</h2><table>
+${row('عدد الالتزامات', s.obligations.count)}
+${row('الإجمالي', moneyTxt(s.obligations.total))}
+${row('المسدد', moneyTxt(s.obligations.paid))}
+${row('المتبقي', moneyTxt(s.obligations.remaining))}
+</table>
+<h2>المصاريف</h2><table>
+${s.expenses.byCategory.map((c) => row(`مصروف ${esc(c.name)}`, moneyTxt(c.total))).join('')}
+${row('إجمالي المصاريف', moneyTxt(s.expenses.total))}
+${row('مسدد', moneyTxt(s.expenses.paid))}
+${row('متبقي', moneyTxt(s.expenses.due))}
+${row('دخل', moneyTxt(s.expenses.incomeTotal))}
+</table>
+<h2>المدفوعات</h2><table>
+${row('بنود مسددة', s.paid.itemsCount)}
+${row('التزامات', s.paid.obligationsCount)}
+${row('مصاريف', s.paid.expensesCount)}
+${row('إجمالي المسدد', moneyTxt(s.paid.total))}
+</table>
+<h2>الديون من المدخر</h2><table>
+${row('عدد المبالغ', d.count)}
+${row('إجمالي الديون', moneyTxt(d.total))}
+${row('اتسدد', moneyTxt(d.paid))}
+${row('الباقي', moneyTxt(d.remaining))}
+</table>
+</body></html>`;
+}
+
+async function exportReport() {
+  try {
+    const res = await window.cashly.exportReport(reportHtml());
+    if (res && res.ok) toast('تم حفظ التقرير');
+    else if (res && !res.canceled) toast(res.error || 'مش قادر أحفظ التقرير', true);
+  } catch {
+    toast('مش قادر أحفظ التقرير', true);
+  }
+}
+
 /* ---------------- wiring ---------------- */
+
 
 function bind() {
   $('#nav').addEventListener('click', (e) => {
@@ -880,6 +983,27 @@ function bind() {
   $('#paidThis').addEventListener('click', () => { cursor = todayParts(); render(); });
 
   $('#debtAdd').addEventListener('click', () => openDebtDialog());
+  $('#repPrev').addEventListener('click', () => shiftMonth(-1));
+  $('#repNext').addEventListener('click', () => shiftMonth(1));
+  $('#repThis').addEventListener('click', () => { cursor = todayParts(); render(); });
+  $('#repExport').addEventListener('click', exportReport);
+
+  const menu = $('#menu');
+  $('#menuBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    $('#menuBtn').setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.addEventListener('click', () => { menu.hidden = true; });
+  menu.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-menu]');
+    if (!item) return;
+    menu.hidden = true;
+    const which = item.dataset.menu;
+    if (which === 'report') go('report');
+    if (which === 'settings') { renderSettings(); openModal('settingsModal'); }
+    if (which === 'lock') showLock('login');
+  });
 
   $('#obForm').addEventListener('submit', submitObligation);
   $('#expForm').addEventListener('submit', submitExpense);

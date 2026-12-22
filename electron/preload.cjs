@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('cashly', {
   importVoice: () => ipcRenderer.invoke('voice:import'),
   deleteVoice: (file) => ipcRenderer.invoke('voice:delete', file),
   missingVoices: (files) => ipcRenderer.invoke('voice:missing', files),
+  exportReport: (html) => ipcRenderer.invoke('report:export', html),
   exportBackup: () => ipcRenderer.invoke('backup:export'),
   importBackup: () => ipcRenderer.invoke('backup:import'),
   minimize: () => ipcRenderer.invoke('win:minimize'),

@@ -66,6 +66,18 @@
             <p>التزاماتك تحت السيطرة</p>
           </div>
           <div class="app-head-actions">
+            <div class="menu-wrap">
+              <button class="round-btn" id="menuBtn" title="القائمة" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>
+              </button>
+              <div class="menu" id="menu" hidden role="menu">
+                <button class="menu-item" data-menu="report">التقرير</button>
+                <button class="menu-item" data-menu="settings">الإعدادات</button>
+                <button class="menu-item" data-menu="lock">اقفل البرنامج</button>
+                <div class="menu-sep"></div>
+                <div class="menu-note" id="menuVersion">Cashly</div>
+              </div>
+            </div>
             <button class="round-btn" id="homeTheme" title="الوضع الداكن أو الفاتح">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6 16.8 7.2M7.2 16.8 5.6 18.4M18.4 18.4l-1.6-1.6M7.2 7.2 5.6 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </button>
@@ -110,6 +122,40 @@
           <button class="ghost-btn" id="homeExpDetails">التفاصيل ›</button>
         </div>
         <div class="cat-cards" id="homeCatCards"></div>
+      </section>
+
+      <!-- ============ التقرير ============ -->
+      <section class="view" id="view-report" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>التقرير</h1><p id="reportMonth">—</p></div>
+          <div class="app-head-actions">
+            <div class="stepper">
+              <button class="icon-btn" id="repPrev" aria-label="الشهر السابق"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="ghost-btn" id="repThis">الشهر الحالي</button>
+              <button class="icon-btn" id="repNext" aria-label="الشهر التالي"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <button class="primary-btn" id="repExport">حفظ التقرير</button>
+          </div>
+        </header>
+        <div class="hero" id="reportHero"></div>
+        <div class="report-grid">
+          <div class="panel">
+            <h3 class="side-title">الالتزامات</h3>
+            <div id="reportObligations"></div>
+          </div>
+          <div class="panel">
+            <h3 class="side-title">المصاريف حسب النوع</h3>
+            <div id="reportCategories"></div>
+          </div>
+          <div class="panel">
+            <h3 class="side-title">المدفوعات</h3>
+            <div id="reportPaid"></div>
+          </div>
+          <div class="panel">
+            <h3 class="side-title">الديون من المدخر</h3>
+            <div id="reportDebts"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ============ اليومي ============ -->
