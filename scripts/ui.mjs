@@ -103,124 +103,134 @@ async function main() {
     return false;
   };
 
-  await goto(`${BASE}#day`);
+  await goto(`${BASE}?fresh=1#home`);
   await evaluate('localStorage.clear()');
-  await goto(`${BASE}#day`);
-  await waitFor('document.querySelectorAll("#dayItems .item").length === 2');
+  await goto(`${BASE}?fresh=2#home`);
+  await waitFor('!document.querySelector("#lock").hidden && !!document.querySelector("#lockBody h2")');
 
-  const dayStats = await evaluate(`[...document.querySelectorAll('#dayStats .stat-value')].map(e => e.textContent.trim())`);
-  check('day view lists today items', (await evaluate('document.querySelectorAll("#dayItems .item").length')) === 2);
-  check('day total is 425', dayStats[0].startsWith('425'), dayStats[0]);
-  check('day paid is 100', dayStats[1].startsWith('100'), dayStats[1]);
-  check('day remaining is 325', dayStats[2].startsWith('325'), dayStats[2]);
-  check('rtl document', (await evaluate('document.documentElement.dir')) === 'rtl');
-  const darkShot = await shot('01-day-dark');
-
-  // add an item
-  await evaluate('document.querySelector("#dayAdd").click()');
-  await waitFor('!document.querySelector("#itemModal").hidden');
+  check('first run shows the lock setup', await evaluate('document.querySelector("#lockBody h2").textContent.includes("اعمل حسابك")'));
   await evaluate(`
-    document.querySelector('#itemTitle').value = 'فطار';
-    document.querySelector('#itemTotal').value = '60';
-    document.querySelector('#itemForm').requestSubmit();
+    document.querySelector('#lockUser').value = 'وليد';
+    document.querySelector('#lockPass').value = '123456';
+    document.querySelector('#lockPass2').value = '123456';
+    document.querySelector('#lockSubmit').click();
   `);
-  await waitFor('document.querySelectorAll("#dayItems .item").length === 3');
-  check('adding a day item works', (await evaluate('document.querySelectorAll("#dayItems .item").length')) === 3);
-  check('total rises to 485', (await evaluate('document.querySelector("#dayStats .stat-value").textContent')).startsWith('485'));
+  await waitFor('!!document.querySelector("#recoveryCode")');
+  check('setup shows a recovery code once', (await evaluate('document.querySelector("#recoveryCode").textContent')).includes('ABCD'));
+  await evaluate('document.querySelector("#recoveryDone").click()');
+  await waitFor('document.querySelector("#lock").hidden && !document.querySelector("#view-home").hidden');
+  check('the app opens after setup', await evaluate('!document.querySelector("#view-home").hidden'));
 
-  // pay it in full
-  await evaluate(`
-    [...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).querySelector('[data-act=pay]').click()
-  `);
-  await waitFor('!document.querySelector("#payModal").hidden');
-  check('pay dialog prefills the remaining amount', (await evaluate('document.querySelector("#payAmount").value')) === '60');
-  await evaluate('document.querySelector("#payForm").requestSubmit()');
-  await waitFor(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار'))?.textContent.includes('متدفع')`);
-  check('paying marks the item paid', await evaluate(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).textContent.includes('متدفع')`));
-  check('paid total rises to 160', (await evaluate('document.querySelectorAll("#dayStats .stat-value")[1].textContent')).startsWith('160'));
+  check('home shows the month name', (await evaluate('document.querySelector("#homeMonth").textContent')).includes('2026'));
+  check('home remaining obligations are 4,160', (await evaluate('document.querySelector("#homeHero .hero-value").textContent')).startsWith('4,160'));
+  check('home note reads 4 due of 5,560', (await evaluate('document.querySelector("#homeHero .hero-note").textContent')).includes('5,560'));
+  check('the ring shows 25%', (await evaluate('document.querySelector("#homeHero .ring-percent").textContent')) === '25%');
+  check('four pending obligations listed', (await evaluate('document.querySelectorAll("#homeObList .ob-card").length')) === 4);
+  check('two category cards under the month expenses', (await evaluate('document.querySelectorAll("#homeCatCards .cat-card").length')) === 2);
+  const homeShot = await shot('01-home-dark');
 
-  // edit the total up, remaining must follow
-  await evaluate(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).querySelector('[data-act=edit]').click()`);
-  await waitFor('!document.querySelector("#itemModal").hidden');
-  await evaluate(`document.querySelector('#itemTotal').value = '90'; document.querySelector('#itemForm').requestSubmit();`);
-  await waitFor(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار'))?.textContent.includes('30')`);
-  check('editing the total updates the remaining amount', await evaluate(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).textContent.includes('30')`));
-
-  // paying more than what is left is refused
-  await evaluate(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).querySelector('[data-act=pay]').click()`);
-  await waitFor('!document.querySelector("#payModal").hidden');
-  await evaluate(`document.querySelector('#payAmount').value = '999'; document.querySelector('#payForm').requestSubmit();`);
-  await sleep(250);
-  check('overpaying is refused with a message', (await evaluate('document.querySelector("#payForm .field-error").textContent')).includes('أكبر'));
-  await evaluate('document.querySelector("#payModal").hidden = true');
-
-  // delete it
-  await evaluate(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('فطار')).querySelector('[data-act=del]').click()`);
-  await waitFor('!document.querySelector("#confirmModal").hidden');
-  await evaluate('document.querySelector("#confirmYes").click()');
-  await waitFor('document.querySelectorAll("#dayItems .item").length === 2');
-  check('deleting removes the item and restores the total', (await evaluate('document.querySelector("#dayStats .stat-value").textContent')).startsWith('425'));
-
-  // month view
-  await evaluate('document.querySelector("[data-view=month]").click()');
-  await waitFor('!document.querySelector("#view-month").hidden');
-  check('month view splits monthly and daily items',
-    (await evaluate('document.querySelectorAll("#monthlyItems .item").length')) === 2
-    && (await evaluate('document.querySelectorAll("#dailyItems .item").length')) === 2);
-  check('month total is 8125', (await evaluate('document.querySelector("#monthStats .stat-value").textContent')).startsWith('8,125'));
-  check('category breakdown has bars', (await evaluate('document.querySelectorAll("#categoryBreakdown .cat-row").length')) >= 3);
-  const monthShot = await shot('02-month-dark');
-
-  // categories
-  await evaluate('document.querySelector("[data-view=categories]").click()');
-  await waitFor('!document.querySelector("#view-categories").hidden');
-  const catsBefore = await evaluate('document.querySelectorAll("#catList .item").length');
-  await evaluate('document.querySelector("#catAdd").click()');
-  await waitFor('!document.querySelector("#catModal").hidden');
-  await evaluate(`document.querySelector('#catName').value = 'تعليم'; document.querySelector('#catForm').requestSubmit();`);
-  await waitFor(`document.querySelectorAll("#catList .item").length === ${catsBefore + 1}`);
-  check('adding a category works', (await evaluate('document.querySelectorAll("#catList .item").length')) === catsBefore + 1);
-  await evaluate(`[...document.querySelectorAll('#catList .item')].find(r => r.textContent.includes('تعليم')).querySelector('[data-act=del]').click()`);
-  await waitFor('!document.querySelector("#confirmModal").hidden');
-  await evaluate('document.querySelector("#confirmYes").click()');
-  await waitFor(`document.querySelectorAll("#catList .item").length === ${catsBefore}`);
-  check('deleting a category works', (await evaluate('document.querySelectorAll("#catList .item").length')) === catsBefore);
-
-  // voices: record with the fake microphone
-  await evaluate('document.querySelector("[data-view=voices]").click()');
-  await waitFor('!document.querySelector("#view-voices").hidden');
-  await evaluate('document.querySelector("#voiceRecord").click()');
-  const started = await waitFor('!document.querySelector("#recBar").hidden', 6000);
-  check('recording starts from the microphone', started);
-  await sleep(1400);
-  await evaluate('document.querySelector("#recStop").click()');
-  const saved = await waitFor('document.querySelectorAll("#voiceList .voice").length === 1', 8000);
-  check('recording is saved and listed', saved);
-  const voiceShot = await shot('03-voices-dark');
-
-  // persistence across a reload
-  await goto(`${BASE}#day`);
-  await waitFor('document.querySelectorAll("#dayItems .item").length === 2');
-  check('data survives a reload', (await evaluate('document.querySelectorAll("#dayItems .item").length')) === 2);
-
-  // light theme
-  await evaluate('document.querySelector("[data-view=settings]").click()');
-  await waitFor('!document.querySelector("#view-settings").hidden');
-  await evaluate('document.querySelector("#themeSwitch").click()');
+  await evaluate('document.querySelector("#homeSeg [data-seg=settled]").click()');
   await sleep(200);
-  const theme = await evaluate('document.documentElement.dataset.theme');
-  check('light theme switches on', theme === 'light', theme);
-  await evaluate('document.querySelector("[data-view=day]").click()');
-  await sleep(250);
-  const lightShot = await shot('04-day-light');
+  check('the settled segment shows the two paid obligations', (await evaluate('document.querySelectorAll("#homeObList .ob-card").length')) === 2);
+  await evaluate('document.querySelector("#homeSeg [data-seg=pending]").click()');
+  await sleep(200);
 
-  await evaluate('document.querySelector("[data-view=month]").click()');
+  await evaluate(`[...document.querySelectorAll('#homeObList .ob-card')].find(c => c.textContent.includes('كهرباء')).querySelector('[data-act=pay]').click()`);
+  await waitFor('!document.querySelector("#payModal").hidden');
+  check('the pay dialog prefills what is left', (await evaluate('document.querySelector("#payAmount").value')) === '750');
+  await evaluate('document.querySelector("#payForm").requestSubmit()');
+  await sleep(350);
+  check('paying lowers the remaining obligations to 3,410', (await evaluate('document.querySelector("#homeHero .hero-value").textContent')).startsWith('3,410'));
+  check('three pending obligations left', (await evaluate('document.querySelectorAll("#homeObList .ob-card").length')) === 3);
+
+  await evaluate('document.querySelector("#obAdd").click()');
+  await waitFor('!document.querySelector("#obModal").hidden');
+  await evaluate(`
+    document.querySelector('#obName').value = 'ايجار الشقة';
+    document.querySelector('#obAmount').value = '3000';
+    document.querySelector('#obForm').requestSubmit();
+  `);
+  await sleep(350);
+  check('a new obligation is added', await evaluate(`[...document.querySelectorAll('#homeObList .ob-card')].some(c => c.textContent.includes('ايجار الشقة'))`));
+  check('and the remaining total follows', (await evaluate('document.querySelector("#homeHero .hero-value").textContent')).startsWith('6,410'));
+
+  await evaluate('document.querySelector("[data-tab=expenses]").click()');
+  await waitFor('!document.querySelector("#view-expenses").hidden');
+  check('month expenses total 1,525', (await evaluate('document.querySelector("#expHero .hero-value").textContent')).startsWith('1,525'));
+  const cols = await evaluate(`[...document.querySelectorAll('#expHero .hero-col-value')].map(e => e.textContent.trim())`);
+  check('paid 1,000 and due 525', cols[0].startsWith('1,000') && cols[1].startsWith('525'), cols.join(' | '));
+  check('four movements listed', (await evaluate('document.querySelectorAll("#expList .move").length')) === 4);
+  check('movements are grouped under a date', (await evaluate('document.querySelectorAll("#expList .day-group").length')) >= 1);
+  const expShot = await shot('02-expenses-dark');
+
+  await evaluate(`[...document.querySelectorAll('#expList .move')].find(r => r.textContent.includes('مواصلات')).querySelector('[data-act=toggle]').click()`);
+  await sleep(300);
+  const cols2 = await evaluate(`[...document.querySelectorAll('#expHero .hero-col-value')].map(e => e.textContent.trim())`);
+  check('marking a movement paid moves it to paid', cols2[0].startsWith('1,100') && cols2[1].startsWith('425'), cols2.join(' | '));
+
+  await evaluate('document.querySelector("[data-tab=daily]").click()');
+  await waitFor('!document.querySelector("#view-daily").hidden');
+  const dailyCols = await evaluate(`[...document.querySelectorAll('#dailyHero .hero-col-value')].map(e => e.textContent.trim())`);
+  check('daily totals split personal and home', dailyCols[0].startsWith('525') && dailyCols[1].startsWith('1,000'), dailyCols.join(' | '));
+  check('daily lists the day movements', (await evaluate('document.querySelectorAll("#dailyList .move").length')) === 4);
+
+  await evaluate('document.querySelector("[data-tab=paid]").click()');
+  await waitFor('!document.querySelector("#view-paid").hidden');
+  check('paid tab totals 3,250', (await evaluate('document.querySelector("#paidHero .hero-value").textContent')).startsWith('3,250'));
+  const paidCols = await evaluate(`[...document.querySelectorAll('#paidHero .hero-col-value')].map(e => e.textContent.trim())`);
+  check('paid tab counts items, obligations and expenses', paidCols.join(',') === '5,3,2', paidCols.join(','));
+  const paidShot = await shot('03-paid-dark');
+
+  await evaluate('document.querySelector("[data-tab=debts]").click()');
+  await waitFor('!document.querySelector("#view-debts").hidden');
+  check('debts start empty with the explanation', (await evaluate('document.querySelector("#debtsList").textContent')).includes('مفيش ديون من مدخر'));
+  await evaluate('document.querySelector("#debtEmptyAdd").click()');
+  await waitFor('!document.querySelector("#debtModal").hidden');
+  await evaluate(`
+    document.querySelector('#debtName').value = 'سلفة من المدخر';
+    document.querySelector('#debtAmount').value = '2000';
+    document.querySelector('#debtPaid').value = '500';
+    document.querySelector('#debtForm').requestSubmit();
+  `);
+  await sleep(350);
+  check('a debt shows its total, paid and remaining', (await evaluate('document.querySelector("#debtsHero .hero-value").textContent')).startsWith('2,000')
+    && (await evaluate('document.querySelector("#debtsHero .hero-col-value.gold").textContent')).startsWith('1,500'));
+  const debtShot = await shot('04-debts-dark');
+
+  await evaluate('document.querySelector("[data-tab=notes]").click()');
+  await waitFor('!document.querySelector("#view-notes").hidden');
+  await evaluate('document.querySelector("#recToggle").click()');
+  await waitFor('!document.querySelector("#recActions").hidden', 6000);
+  await sleep(1200);
+  await evaluate('document.querySelector("#recStop").click()');
+  await waitFor('document.querySelectorAll("#notesList .move").length === 1', 8000);
+  check('a voice note records and lists', (await evaluate('document.querySelectorAll("#notesList .move").length')) === 1);
+  const noteShot = await shot('05-notes-dark');
+
+  await goto(`${BASE}?run=2#home`);
+  await waitFor('!document.querySelector("#lock").hidden');
+  check('a second run asks for the password', (await evaluate('document.querySelector("#lockBody h2").textContent')).includes('أهلاً'));
+  await evaluate(`document.querySelector('#loginUser').value = 'وليد'; document.querySelector('#loginPass').value = '123456'; document.querySelector('#loginSubmit').click();`);
+  await waitFor('document.querySelector("#lock").hidden');
+  await evaluate('document.querySelector("[data-tab=home]").click()');
+  await sleep(500);
+  check('data survives a reload', (await evaluate('document.querySelector("#homeHero .hero-value").textContent')).startsWith('6,410'));
+
+  await evaluate('document.querySelector("#openSettings").click()');
+  await waitFor('!document.querySelector("#settingsModal").hidden');
+  await evaluate('document.querySelector("#themeSwitch").click()');
   await sleep(250);
-  const lightMonthShot = await shot('05-month-light');
+  check('light theme switches on', (await evaluate('document.documentElement.dataset.theme')) === 'light');
+  await evaluate('document.querySelector("[data-close=settingsModal]").click()');
+  await sleep(250);
+  const lightHome = await shot('06-home-light');
+  await evaluate('document.querySelector("[data-tab=expenses]").click()');
+  await sleep(300);
+  const lightExp = await shot('07-expenses-light');
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-  console.log(`shots: ${darkShot}, ${monthShot}, ${voiceShot}, ${lightShot}, ${lightMonthShot}`);
+  console.log(`shots: ${homeShot}, ${expShot}, ${paidShot}, ${debtShot}, ${noteShot}, ${lightHome}, ${lightExp}`);
 
   ws.close();
   chrome.kill('SIGKILL');

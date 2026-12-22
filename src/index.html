@@ -10,374 +10,319 @@
 <body>
   <div class="titlebar" id="titlebar">
     <div class="titlebar-brand">
-      <span class="brand-mark" id="brandMark" aria-hidden="true">C</span>
+      <span class="brand-mark">C</span>
       <span class="brand-name">Cashly</span>
     </div>
     <div class="titlebar-drag"></div>
     <div class="titlebar-controls">
-      <button class="win-btn" id="winMin" title="تصغير" aria-label="تصغير">
-        <svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      </button>
-      <button class="win-btn" id="winMax" title="تكبير" aria-label="تكبير">
-        <svg viewBox="0 0 12 12"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-      <button class="win-btn win-close" id="winClose" title="إغلاق" aria-label="إغلاق">
-        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      </button>
+      <button class="win-btn" id="winMin" title="تصغير" aria-label="تصغير"><svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+      <button class="win-btn" id="winMax" title="تكبير" aria-label="تكبير"><svg viewBox="0 0 12 12"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="win-btn win-close" id="winClose" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
     </div>
   </div>
 
-  <div class="shell">
+  <div class="shell" id="shell">
     <aside class="sidebar">
       <nav class="nav" id="nav">
-        <button class="nav-item" data-view="day">
-          <svg viewBox="0 0 24 24" class="nav-icon"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>اليوم</span>
+        <button class="nav-item" data-tab="home">
+          <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4 11.2 12 4l8 7.2V19a1.6 1.6 0 0 1-1.6 1.6h-3.6v-5.2h-5.6v5.2H5.6A1.6 1.6 0 0 1 4 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>الرئيسية</span>
         </button>
-        <button class="nav-item" data-view="month">
-          <svg viewBox="0 0 24 24" class="nav-icon"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="13.5" r="1.2" fill="currentColor"/><circle cx="12.5" cy="13.5" r="1.2" fill="currentColor"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="17" r="1.2" fill="currentColor"/><circle cx="12.5" cy="17" r="1.2" fill="currentColor"/></svg>
-          <span>الشهر</span>
+        <button class="nav-item" data-tab="daily">
+          <svg viewBox="0 0 24 24" class="nav-icon"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7M18.4 18.4l-1.7-1.7M7.3 7.3 5.6 5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>اليومي</span>
         </button>
-        <button class="nav-item" data-view="voices">
+        <button class="nav-item" data-tab="expenses">
+          <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>المصاريف</span>
+        </button>
+        <button class="nav-item" data-tab="paid">
+          <svg viewBox="0 0 24 24" class="nav-icon"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>المسددة</span>
+        </button>
+        <button class="nav-item" data-tab="debts">
+          <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4.5 9h15M4.5 15h15M8 5.5 5.5 9l2.5 3.5M16 9.5 18.5 13l-2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>ديون</span>
+        </button>
+        <button class="nav-item" data-tab="notes">
           <svg viewBox="0 0 24 24" class="nav-icon"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>الفويسات</span>
-        </button>
-        <button class="nav-item" data-view="categories">
-          <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4 7.5A2.5 2.5 0 016.5 5h4l2 2h5A2.5 2.5 0 0120 9.5v7A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <span>التصنيفات</span>
-        </button>
-        <button class="nav-item" data-view="settings">
-          <svg viewBox="0 0 24 24" class="nav-icon"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4L6 18M18 18l-1.6-1.6M7.6 7.6L6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>الإعدادات</span>
+          <span>ملاحظات</span>
         </button>
       </nav>
       <div class="sidebar-foot">
-        <div class="mini-card">
-          <div class="mini-card-label">متبقي الشهر</div>
-          <div class="mini-card-value" id="sideRemaining">0</div>
-          <div class="mini-card-sub" id="sideMonth">—</div>
-        </div>
+        <button class="nav-item small" id="openSettings">
+          <svg viewBox="0 0 24 24" class="nav-icon"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>الإعدادات</span>
+        </button>
       </div>
     </aside>
 
     <main class="main" id="main">
-      <!-- day view -->
-      <section class="view" id="view-day" hidden>
-        <header class="view-head">
-          <div>
-            <h1 class="view-title">اليوم</h1>
-            <div class="view-sub" id="dayLabel">—</div>
+      <!-- ============ الرئيسية ============ -->
+      <section class="view" id="view-home" hidden>
+        <header class="app-head">
+          <div class="app-head-title">
+            <h1>Cashly</h1>
+            <p>التزاماتك تحت السيطرة</p>
           </div>
-          <div class="head-actions">
+          <div class="app-head-actions">
+            <button class="round-btn" id="homeTheme" title="الوضع الداكن أو الفاتح">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6 16.8 7.2M7.2 16.8 5.6 18.4M18.4 18.4l-1.6-1.6M7.2 7.2 5.6 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+            <div class="avatar" id="avatar">و</div>
+          </div>
+        </header>
+
+        <div class="month-row">
+          <div>
+            <div class="eyebrow">الشهر الحالي</div>
+            <div class="month-name" id="homeMonth">—</div>
+          </div>
+          <button class="ghost-btn" id="homeChangeMonth">تغيير الشهر</button>
+        </div>
+
+        <div class="hero" id="homeHero"></div>
+
+        <div class="quick">
+          <button class="quick-plus" id="quickOpen" aria-label="إضافة مصروف">+</button>
+          <input id="quickAmount" type="text" inputmode="decimal" placeholder="اكتب المبلغ — مصروف سريع" />
+          <button class="quick-save" id="quickSave">سجّل</button>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>التزامات الشهر</h2>
+            <p id="homeObSub">—</p>
+          </div>
+          <button class="primary-btn" id="obAdd">+ إضافة</button>
+        </div>
+        <div class="segmented wide" id="homeSeg">
+          <button class="seg active" data-seg="pending">المتبقية <b id="segPending">0</b></button>
+          <button class="seg" data-seg="settled">المسددة <b id="segSettled">0</b></button>
+        </div>
+        <div class="cards-grid" id="homeObList"></div>
+
+        <div class="section-head">
+          <div>
+            <h2>مصروف الشهر</h2>
+            <p id="homeExpSub">—</p>
+          </div>
+          <button class="ghost-btn" id="homeExpDetails">التفاصيل ›</button>
+        </div>
+        <div class="cat-cards" id="homeCatCards"></div>
+      </section>
+
+      <!-- ============ اليومي ============ -->
+      <section class="view" id="view-daily" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>اليومي</h1><p id="dailyDate">—</p></div>
+          <div class="app-head-actions">
             <div class="stepper">
-              <button class="icon-btn" id="dayPrev" title="اليوم السابق" aria-label="اليوم السابق">
-                <svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+              <button class="icon-btn" id="dayPrev" aria-label="اليوم السابق"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <button class="ghost-btn" id="dayToday">النهارده</button>
-              <button class="icon-btn" id="dayNext" title="اليوم التالي" aria-label="اليوم التالي">
-                <svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+              <button class="icon-btn" id="dayNext" aria-label="اليوم التالي"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
-            <button class="primary-btn" id="dayAdd">
-              <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              إضافة بند
-            </button>
           </div>
         </header>
-        <div class="stats" id="dayStats"></div>
-        <div class="list-head">
-          <h2>بنود اليوم</h2>
-          <span class="count-pill" id="dayCount">0</span>
+        <div class="hero slim" id="dailyHero"></div>
+        <div class="section-head">
+          <div><h2>حركات اليوم</h2><p id="dailySub">—</p></div>
+          <button class="primary-btn" id="dayExpAdd">+ مصروف</button>
         </div>
-        <div class="items" id="dayItems"></div>
+        <div class="movements" id="dailyList"></div>
       </section>
 
-      <!-- month view -->
-      <section class="view" id="view-month" hidden>
-        <header class="view-head">
-          <div>
-            <h1 class="view-title">الشهر</h1>
-            <div class="view-sub" id="monthLabel">—</div>
-          </div>
-          <div class="head-actions">
+      <!-- ============ المصاريف ============ -->
+      <section class="view" id="view-expenses" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>المصاريف</h1><p id="expMonth">—</p></div>
+          <div class="app-head-actions">
             <div class="stepper">
-              <button class="icon-btn" id="monthPrev" title="الشهر السابق" aria-label="الشهر السابق">
-                <svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-              <button class="ghost-btn" id="monthThis">الشهر الحالي</button>
-              <button class="icon-btn" id="monthNext" title="الشهر التالي" aria-label="الشهر التالي">
-                <svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+              <button class="icon-btn" id="expPrev" aria-label="الشهر السابق"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="ghost-btn" id="expThis">تغيير الشهر</button>
+              <button class="icon-btn" id="expNext" aria-label="الشهر التالي"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
-            <button class="primary-btn" id="monthAdd">
-              <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              إضافة بند
-            </button>
           </div>
         </header>
-        <div class="stats" id="monthStats"></div>
-        <div class="month-grid">
-          <div class="month-col">
-            <div class="list-head"><h2>التزامات الشهر</h2><span class="count-pill" id="monthlyCount">0</span></div>
-            <div class="items" id="monthlyItems"></div>
-            <div class="list-head spaced"><h2>مصاريف الأيام</h2><span class="count-pill" id="dailyCount">0</span></div>
-            <div class="items" id="dailyItems"></div>
-          </div>
-          <aside class="month-side">
-            <h3 class="side-title">حسب التصنيف</h3>
-            <div class="cats" id="categoryBreakdown"></div>
-          </aside>
+        <div class="hero" id="expHero"></div>
+        <div class="cat-cards" id="expCatCards"></div>
+        <div class="section-head">
+          <div><h2>الحركات</h2><p id="expSub">—</p></div>
+          <button class="primary-btn" id="expAdd">+ مصروف</button>
         </div>
+        <div class="movements" id="expList"></div>
       </section>
 
-      <!-- voices -->
-      <section class="view" id="view-voices" hidden>
-        <header class="view-head">
-          <div>
-            <h1 class="view-title">الفويسات</h1>
-            <div class="view-sub">تسجيلاتك محفوظة جوه البرنامج على الجهاز</div>
-          </div>
-          <div class="head-actions">
-            <button class="ghost-btn" id="voiceImport">استيراد ملف صوتي</button>
-            <button class="primary-btn" id="voiceRecord">
-              <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>
-              تسجيل جديد
-            </button>
+      <!-- ============ المسددة ============ -->
+      <section class="view" id="view-paid" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>المسددة</h1><p id="paidMonth">—</p></div>
+          <div class="app-head-actions">
+            <div class="stepper">
+              <button class="icon-btn" id="paidPrev" aria-label="الشهر السابق"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="ghost-btn" id="paidThis">الشهر الحالي</button>
+              <button class="icon-btn" id="paidNext" aria-label="الشهر التالي"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
           </div>
         </header>
-        <div class="rec-bar" id="recBar" hidden>
-          <span class="rec-dot"></span>
-          <span class="rec-time" id="recTime">0:00</span>
-          <span class="rec-hint">جاري التسجيل…</span>
-          <div class="rec-actions">
+        <div class="hero" id="paidHero"></div>
+        <div class="section-head"><div><h2>الالتزامات</h2><p id="paidObSub">—</p></div></div>
+        <div class="movements" id="paidObList"></div>
+        <div class="section-head"><div><h2>مصاريف</h2><p id="paidExpSub">—</p></div></div>
+        <div class="movements" id="paidExpList"></div>
+      </section>
+
+      <!-- ============ ديون ============ -->
+      <section class="view" id="view-debts" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>ديون من مدخر</h1><p id="debtsMonth">—</p></div>
+          <div class="app-head-actions"><button class="primary-btn" id="debtAdd">+ إضافة</button></div>
+        </header>
+        <div class="hero" id="debtsHero"></div>
+        <div class="section-head"><div><h2>المبالغ اللي خدتها من المدخر</h2><p id="debtsSub">—</p></div></div>
+        <div class="movements" id="debtsList"></div>
+      </section>
+
+      <!-- ============ ملاحظات ============ -->
+      <section class="view" id="view-notes" hidden>
+        <header class="app-head">
+          <div class="app-head-title"><h1>ملاحظات</h1><p>الصوت بيتخزن جوه التطبيق بس</p></div>
+          <div class="app-head-actions"><button class="ghost-btn" id="noteImport">استيراد ملف</button></div>
+        </header>
+        <div class="mic-card">
+          <button class="mic-btn" id="recToggle" aria-label="تسجيل ملاحظة">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+          <div class="mic-title" id="recTitle">اضغط وسجّل ملاحظة</div>
+          <div class="mic-sub" id="recSub">الصوت بيتخزن جوه التطبيق بس، مش في معرض الصور ولا أي ملفات</div>
+          <div class="rec-actions" id="recActions" hidden>
             <button class="ghost-btn" id="recCancel">إلغاء</button>
             <button class="primary-btn" id="recStop">وقف واحفظ</button>
           </div>
         </div>
-        <div class="items voices" id="voiceList"></div>
-      </section>
-
-      <!-- categories -->
-      <section class="view" id="view-categories" hidden>
-        <header class="view-head">
-          <div>
-            <h1 class="view-title">التصنيفات</h1>
-            <div class="view-sub">تصنيفاتك انت، تضيف وتعدل وتحذف زي ما تحب</div>
-          </div>
-          <div class="head-actions">
-            <button class="primary-btn" id="catAdd">
-              <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              تصنيف جديد
-            </button>
-          </div>
-        </header>
-        <div class="items" id="catList"></div>
-      </section>
-
-      <!-- settings -->
-      <section class="view" id="view-settings" hidden>
-        <header class="view-head">
-          <div>
-            <h1 class="view-title">الإعدادات</h1>
-            <div class="view-sub">كل حاجة على جهازك، مفيش حساب ومفيش إنترنت</div>
-          </div>
-        </header>
-        <div class="settings-grid">
-          <div class="panel">
-            <h3 class="side-title">الشكل</h3>
-            <div class="row">
-              <div>
-                <div class="row-title">الوضع الداكن</div>
-                <div class="row-sub">شغّله أو اقفل عليه</div>
-              </div>
-              <button class="switch" id="themeSwitch" role="switch" aria-checked="true"><span></span></button>
-            </div>
-          </div>
-          <div class="panel">
-            <h3 class="side-title">نسخة من البيانات</h3>
-            <div class="row">
-              <div>
-                <div class="row-title">حفظ نسخة</div>
-                <div class="row-sub">ملف واحد فيه كل بنودك وتصنيفاتك</div>
-              </div>
-              <button class="ghost-btn" id="backupExport">حفظ نسخة</button>
-            </div>
-            <div class="row">
-              <div>
-                <div class="row-title">استرجاع نسخة</div>
-                <div class="row-sub">بيستبدل البيانات الحالية بالنسخة المختارة</div>
-              </div>
-              <button class="ghost-btn" id="backupImport">استرجاع</button>
-            </div>
-          </div>
-          <div class="panel">
-            <h3 class="side-title">عن البرنامج</h3>
-            <div class="row"><div class="row-title">الإصدار</div><div class="row-value" id="appVersion">—</div></div>
-            <div class="row"><div class="row-title">مكان البيانات</div><div class="row-value path" id="dataPath">—</div></div>
-          </div>
-        </div>
+        <div class="section-head"><div><h2>ملاحظاتك</h2><p id="notesSub">—</p></div></div>
+        <div class="movements" id="notesList"></div>
       </section>
     </main>
   </div>
 
-  <!-- item dialog -->
-  <div class="modal-backdrop" id="itemModal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
-      <header class="modal-head">
-        <h2 id="itemModalTitle">بند جديد</h2>
-        <button class="icon-btn" data-close="itemModal" aria-label="إغلاق">
-          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </header>
-      <form id="itemForm" class="modal-body">
-        <label class="field">
-          <span>اسم البند</span>
-          <input id="itemTitle" type="text" autocomplete="off" placeholder="مثال: إيجار الشقة" />
-          <em class="field-error" data-error="title"></em>
-        </label>
+  <!-- ============ lock ============ -->
+  <div class="lock" id="lock" hidden>
+    <div class="lock-card">
+      <div class="lock-brand"><span class="brand-mark big">C</span><span>Cashly</span></div>
+      <div id="lockBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ dialogs ============ -->
+  <div class="modal-backdrop" id="obModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2 id="obTitle">التزام جديد</h2><button class="icon-btn" data-close="obModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <form id="obForm" class="modal-body">
+        <label class="field"><span>اسم الالتزام</span><input id="obName" type="text" autocomplete="off" placeholder="مثال: إيجار الشقة" /><em class="field-error" data-error="title"></em></label>
         <div class="field-row">
-          <label class="field">
-            <span>الإجمالي</span>
-            <input id="itemTotal" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
-            <em class="field-error" data-error="total"></em>
-          </label>
-          <label class="field">
-            <span>المدفوع</span>
-            <input id="itemPaid" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
-            <em class="field-error" data-error="paid"></em>
-          </label>
+          <label class="field"><span>المبلغ</span><input id="obAmount" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="amount"></em></label>
+          <label class="field"><span>المدفوع منه</span><input id="obPaid" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="paid"></em></label>
         </div>
-        <div class="field">
-          <span>النوع</span>
-          <div class="segmented" id="itemPeriod">
-            <button type="button" data-period="month" class="seg">شهري</button>
-            <button type="button" data-period="day" class="seg">يومي</button>
+        <div class="field-row">
+          <label class="field"><span>الشهر</span><select id="obMonth"></select></label>
+          <label class="field"><span>السنة</span><select id="obYear"></select></label>
+        </div>
+        <label class="field"><span>ملاحظة (اختياري)</span><input id="obNote" type="text" autocomplete="off" placeholder="أي تفاصيل" /></label>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="obModal">إلغاء</button><button type="submit" class="primary-btn">حفظ</button></footer>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="expModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2 id="expTitle">حركة جديدة</h2><button class="icon-btn" data-close="expModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <form id="expForm" class="modal-body">
+        <label class="field"><span>الاسم</span><input id="expName" type="text" autocomplete="off" placeholder="مثال: فاتورة كهرباء" /><em class="field-error" data-error="title"></em></label>
+        <div class="field-row">
+          <label class="field"><span>المبلغ</span><input id="expAmount" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="amount"></em></label>
+          <div class="field"><span>النوع</span>
+            <div class="segmented" id="expCategory">
+              <button type="button" class="seg" data-cat="home">البيت</button>
+              <button type="button" class="seg" data-cat="personal">شخصي</button>
+              <button type="button" class="seg" data-cat="income">دخل</button>
+            </div>
           </div>
         </div>
-        <div class="field-row" id="itemDateRow">
-          <label class="field">
-            <span id="dateMonthLabel">الشهر</span>
-            <select id="itemMonth"></select>
-          </label>
-          <label class="field">
-            <span>السنة</span>
-            <select id="itemYear"></select>
-          </label>
-          <label class="field" id="dayField" hidden>
-            <span>اليوم</span>
-            <select id="itemDay"></select>
-          </label>
-        </div>
+        <div class="field"><span>التصنيف الفرعي</span><div class="chips" id="expSubs"></div></div>
         <div class="field-row">
-          <label class="field">
-            <span>التصنيف</span>
-            <select id="itemCategory"></select>
-          </label>
-          <label class="field">
-            <span>ملاحظة (اختياري)</span>
-            <input id="itemNote" type="text" autocomplete="off" placeholder="أي تفاصيل" />
-          </label>
+          <label class="field"><span>اليوم</span><select id="expDay"></select></label>
+          <label class="field"><span>الشهر</span><select id="expMonthSel"></select></label>
+          <label class="field"><span>السنة</span><select id="expYear"></select></label>
         </div>
-        <footer class="modal-foot">
-          <button type="button" class="ghost-btn" data-close="itemModal">إلغاء</button>
-          <button type="submit" class="primary-btn" id="itemSubmit">حفظ</button>
-        </footer>
+        <div class="field"><span>الحالة</span>
+          <div class="segmented" id="expStatus">
+            <button type="button" class="seg" data-status="due">متبقي</button>
+            <button type="button" class="seg" data-status="paid">مسدد</button>
+          </div>
+        </div>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="expModal">إلغاء</button><button type="submit" class="primary-btn">حفظ</button></footer>
       </form>
     </div>
   </div>
 
-  <!-- pay dialog -->
+  <div class="modal-backdrop" id="debtModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2 id="debtTitle">مبلغ من المدخر</h2><button class="icon-btn" data-close="debtModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <form id="debtForm" class="modal-body">
+        <label class="field"><span>المبلغ ده ليه أو لمين</span><input id="debtName" type="text" autocomplete="off" placeholder="مثال: سلفة من المدخر" /><em class="field-error" data-error="title"></em></label>
+        <div class="field-row">
+          <label class="field"><span>المبلغ</span><input id="debtAmount" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="amount"></em></label>
+          <label class="field"><span>اللي رجعته</span><input id="debtPaid" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="paid"></em></label>
+        </div>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="debtModal">إلغاء</button><button type="submit" class="primary-btn">حفظ</button></footer>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="payModal" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
-      <header class="modal-head">
-        <h2 id="payModalTitle">دفع</h2>
-        <button class="icon-btn" data-close="payModal" aria-label="إغلاق">
-          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </header>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2 id="payTitle">دفع</h2><button class="icon-btn" data-close="payModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
       <form id="payForm" class="modal-body">
         <div class="pay-summary" id="paySummary"></div>
-        <label class="field">
-          <span>المبلغ المدفوع</span>
-          <input id="payAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
-          <em class="field-error" data-error="pay"></em>
-        </label>
-        <div class="quick-row">
-          <button type="button" class="chip" id="payAll">المتبقي كله</button>
-          <button type="button" class="chip" id="payHalf">النص</button>
-        </div>
-        <footer class="modal-foot">
-          <button type="button" class="ghost-btn" data-close="payModal">إلغاء</button>
-          <button type="submit" class="primary-btn">تأكيد الدفع</button>
-        </footer>
+        <label class="field"><span>المبلغ المدفوع</span><input id="payAmount" type="text" inputmode="decimal" placeholder="0" /><em class="field-error" data-error="pay"></em></label>
+        <div class="quick-row"><button type="button" class="chip" id="payAll">المتبقي كله</button><button type="button" class="chip" id="payHalf">النص</button></div>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="payModal">إلغاء</button><button type="submit" class="primary-btn">تأكيد الدفع</button></footer>
       </form>
     </div>
   </div>
 
-  <!-- category dialog -->
-  <div class="modal-backdrop" id="catModal" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
-      <header class="modal-head">
-        <h2 id="catModalTitle">تصنيف جديد</h2>
-        <button class="icon-btn" data-close="catModal" aria-label="إغلاق">
-          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </header>
-      <form id="catForm" class="modal-body">
-        <label class="field">
-          <span>اسم التصنيف</span>
-          <input id="catName" type="text" autocomplete="off" placeholder="مثال: تعليم" />
-          <em class="field-error" data-error="cat"></em>
-        </label>
-        <div class="field">
-          <span>اللون</span>
-          <div class="swatches" id="catColors"></div>
-        </div>
-        <footer class="modal-foot">
-          <button type="button" class="ghost-btn" data-close="catModal">إلغاء</button>
-          <button type="submit" class="primary-btn">حفظ</button>
-        </footer>
-      </form>
-    </div>
-  </div>
-
-  <!-- confirm dialog -->
-  <div class="modal-backdrop" id="confirmModal" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-      <header class="modal-head">
-        <h2 id="confirmTitle">تأكيد</h2>
-        <button class="icon-btn" data-close="confirmModal" aria-label="إغلاق">
-          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </header>
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2>الإعدادات</h2><button class="icon-btn" data-close="settingsModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
       <div class="modal-body">
-        <p class="confirm-text" id="confirmText">—</p>
-        <footer class="modal-foot">
-          <button type="button" class="ghost-btn" data-close="confirmModal">رجوع</button>
-          <button type="button" class="danger-btn" id="confirmYes">حذف</button>
-        </footer>
+        <div class="row"><div><div class="row-title">الوضع الفاتح</div><div class="row-sub">شغّله أو اقفل عليه</div></div><button class="switch" id="themeSwitch" role="switch" aria-checked="false"><span></span></button></div>
+        <div class="row"><div><div class="row-title">حفظ نسخة من البيانات</div><div class="row-sub">ملف واحد فيه كل حاجة</div></div><button class="ghost-btn" id="backupExport">حفظ نسخة</button></div>
+        <div class="row"><div><div class="row-title">استرجاع نسخة</div><div class="row-sub">بيستبدل البيانات الحالية</div></div><button class="ghost-btn" id="backupImport">استرجاع</button></div>
+        <div class="row"><div><div class="row-title">تغيير الباسورد</div><div class="row-sub">محتاج الباسورد الحالي</div></div><button class="ghost-btn" id="changePass">تغيير</button></div>
+        <div class="row"><div><div class="row-title">قفل البرنامج</div><div class="row-sub">يرجعك لشاشة الدخول</div></div><button class="ghost-btn" id="lockNow">اقفل</button></div>
+        <div class="row"><div class="row-title">الإصدار</div><div class="row-value" id="appVersion">—</div></div>
+        <div class="row"><div class="row-title">مكان البيانات</div><div class="row-value path" id="dataPath">—</div></div>
       </div>
     </div>
   </div>
 
-  <!-- voice note title dialog -->
-  <div class="modal-backdrop" id="voiceModal" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
-      <header class="modal-head">
-        <h2 id="voiceModalTitle">اسم التسجيل</h2>
-        <button class="icon-btn" data-close="voiceModal" aria-label="إغلاق">
-          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </header>
-      <form id="voiceForm" class="modal-body">
-        <label class="field">
-          <span>الاسم</span>
-          <input id="voiceName" type="text" autocomplete="off" placeholder="تسجيل جديد" />
-        </label>
-        <footer class="modal-foot">
-          <button type="button" class="ghost-btn" data-close="voiceModal">إلغاء</button>
-          <button type="submit" class="primary-btn">حفظ</button>
-        </footer>
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2 id="confirmTitle">تأكيد</h2><button class="icon-btn" data-close="confirmModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmText">—</p>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="confirmModal">رجوع</button><button type="button" class="danger-btn" id="confirmYes">احذف</button></footer>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="noteModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <header class="modal-head"><h2>اسم الملاحظة</h2><button class="icon-btn" data-close="noteModal" aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <form id="noteForm" class="modal-body">
+        <label class="field"><span>الاسم</span><input id="noteName" type="text" autocomplete="off" placeholder="ملاحظة" /></label>
+        <footer class="modal-foot"><button type="button" class="ghost-btn" data-close="noteModal">إلغاء</button><button type="submit" class="primary-btn">حفظ</button></footer>
       </form>
     </div>
   </div>

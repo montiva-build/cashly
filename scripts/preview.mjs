@@ -10,43 +10,53 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src'
 const MOCK = `
 (() => {
   const KEY = 'cashly-preview-state';
+  const AUTH = 'cashly-preview-auth';
   const today = new Date();
+  const Y = today.getFullYear();
+  const M = today.getMonth() + 1;
+  const D = today.getDate();
   const seed = () => ({
-    version: 1,
+    version: 2,
     currency: 'EGP',
-    categories: [
-      { id: 'cat-obligations', name: 'التزامات', color: '#E0A83C' },
-      { id: 'cat-personal', name: 'مصاريف شخصية', color: '#4D9BFF' },
-      { id: 'cat-home', name: 'البيت', color: '#35C6C9' },
-      { id: 'cat-transport', name: 'مواصلات', color: '#B47CE0' },
-      { id: 'cat-other', name: 'أخرى', color: '#8A99AB' }
+    obligations: [
+      { id: 'o1', title: 'مصروف البيت', amount: 1000, paid: 1000, period: 'monthly', year: Y, month: M, note: '', payments: [{ id: 'p1', amount: 1000, at: new Date().toISOString() }], createdAt: new Date().toISOString() },
+      { id: 'o2', title: 'فاتورة نت', amount: 400, paid: 400, period: 'monthly', year: Y, month: M, note: '', payments: [{ id: 'p2', amount: 400, at: new Date().toISOString() }], createdAt: new Date().toISOString() },
+      { id: 'o3', title: 'فاتورة كهرباء', amount: 750, paid: 0, period: 'monthly', year: Y, month: M, note: '', payments: [], createdAt: new Date().toISOString() },
+      { id: 'o4', title: 'فاتورة مياة', amount: 460, paid: 0, period: 'monthly', year: Y, month: M, note: '', payments: [], createdAt: new Date().toISOString() },
+      { id: 'o5', title: 'غاز', amount: 200, paid: 0, period: 'monthly', year: Y, month: M, note: '', payments: [], createdAt: new Date().toISOString() },
+      { id: 'o6', title: 'صبحي', amount: 2750, paid: 0, period: 'monthly', year: Y, month: M, note: '', payments: [], createdAt: new Date().toISOString() }
     ],
-    items: [
-      { id: 'i1', title: 'إيجار الشقة', total: 6500, paid: 4000, period: 'month', year: today.getFullYear(), month: today.getMonth() + 1, day: null, categoryId: 'cat-home', note: '', payments: [], createdAt: new Date().toISOString() },
-      { id: 'i2', title: 'قسط التلفون', total: 1200, paid: 1200, period: 'month', year: today.getFullYear(), month: today.getMonth() + 1, day: null, categoryId: 'cat-obligations', note: '', payments: [], createdAt: new Date().toISOString() },
-      { id: 'i3', title: 'مصاريف السوبر ماركت', total: 340, paid: 100, period: 'day', year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate(), categoryId: 'cat-personal', note: 'أكل الشهر', payments: [], createdAt: new Date().toISOString() },
-      { id: 'i4', title: 'تاكسي', total: 85, paid: 0, period: 'day', year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate(), categoryId: 'cat-transport', note: '', payments: [], createdAt: new Date().toISOString() }
+    expenses: [
+      { id: 'e1', title: 'مصروف البيت', amount: 1000, category: 'home', sub: 'فواتير', status: 'paid', year: Y, month: M, day: D, note: '', createdAt: new Date().toISOString() },
+      { id: 'e2', title: 'مواصلات', amount: 100, category: 'personal', sub: 'مواصلات', status: 'due', year: Y, month: M, day: D, note: '', createdAt: new Date().toISOString() },
+      { id: 'e3', title: 'سجاري', amount: 125, category: 'personal', sub: 'تاني', status: 'due', year: Y, month: M, day: D, note: '', createdAt: new Date().toISOString() },
+      { id: 'e4', title: 'دين بسمة', amount: 300, category: 'personal', sub: 'تاني', status: 'due', year: Y, month: M, day: D, note: '', createdAt: new Date().toISOString() }
     ],
-    voiceNotes: [],
-    settings: { theme: 'dark', lastView: (location.hash || '#day').slice(1) },
+    debts: [],
+    notes: [],
+    settings: { theme: 'dark', lastTab: (location.hash || '#home').slice(1) },
     updatedAt: new Date().toISOString()
   });
   const read = () => { try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } };
   const write = (s) => localStorage.setItem(KEY, JSON.stringify(s));
-  const normalise = (s) => { if (!s) return s; s.settings = s.settings || {}; if (!s.settings.lastView) s.settings.lastView = (location.hash || '#day').slice(1); return s; };
+  const normalise = (s) => { if (!s) return s; s.settings = s.settings || {}; if (!s.settings.lastTab) s.settings.lastTab = (location.hash || '#home').slice(1); return s; };
   window.cashly = {
+    authStatus: async () => ({ configured: !!localStorage.getItem(AUTH) }),
+    authSetup: async ({ username }) => { localStorage.setItem(AUTH, username || 'user'); return { ok: true, recovery: 'ABCD-EFGH-JKLM-NPQR', username }; },
+    authLogin: async () => ({ ok: true }),
+    authRecover: async () => ({ ok: true }),
+    authChangePassword: async () => ({ ok: true }),
     loadState: async () => normalise(read() || seed()),
     saveState: async (s) => { write(s); return s; },
-    appInfo: async () => ({ version: '1.0.0', dataPath: 'C:\\\\Users\\\\Walid\\\\AppData\\\\Roaming\\\\Cashly\\\\cashly.json', voicePath: '', platform: 'win32' }),
-    saveVoice: async (buffer, ext) => { const file = 'note-' + Date.now() + '.' + ext; window.__voices = window.__voices || {}; window.__voices[file] = buffer.byteLength; return { ok: true, file, bytes: buffer.byteLength }; },
-    importVoice: async () => ({ ok: true, file: 'note-imported.mp3', bytes: 2048, original: 'فكرة تسجيل.mp3' }),
+    appInfo: async () => ({ version: '1.0.0', dataPath: 'C:/Users/Walid/AppData/Roaming/Cashly/cashly.json', voicePath: '', platform: 'win32' }),
+    saveVoice: async (buffer, ext) => ({ ok: true, file: 'note-' + Date.now() + '.' + ext, bytes: buffer.byteLength }),
+    importVoice: async () => ({ ok: true, file: 'note-imported.mp3', bytes: 2048, original: 'فكرة.mp3' }),
     deleteVoice: async () => ({ ok: true }),
     missingVoices: async () => [],
     exportBackup: async () => ({ ok: false, canceled: true }),
     importBackup: async () => ({ ok: false, canceled: true }),
     minimize: async () => {}, toggleMaximize: async () => {}, close: async () => {}, isMaximized: async () => false
   };
-  window.__resetPreview = () => localStorage.removeItem(KEY);
 })();
 `;
 
