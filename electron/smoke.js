@@ -31,8 +31,16 @@ export async function runSmoke(win, outDir) {
   };
   const shot = async (name) => {
     try {
+      // A window that is not in the foreground gets its paints throttled, so the
+      // surface handed back by capturePage can be several steps old. Bring the
+      // window forward, force a repaint, throw the first (stale) grab away, and
+      // keep the second one.
+      try { win.show(); win.focus(); win.moveTop(); } catch { /* ignore */ }
       try { win.webContents.invalidate(); } catch { /* ignore */ }
-      await delay(900);
+      await delay(500);
+      try { await win.webContents.capturePage(); } catch { /* ignore */ }
+      try { win.webContents.invalidate(); } catch { /* ignore */ }
+      await delay(600);
       const image = await win.webContents.capturePage();
       fs.writeFileSync(path.join(outDir, name), image.toPNG());
       shots.push(name);
