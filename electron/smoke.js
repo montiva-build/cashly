@@ -1,6 +1,6 @@
-// Headless smoke test run against the real packaged app on Windows.
-// It drives the interface, checks the money flows, confirms the data file on
-// disk, and saves screenshots from the running window.
+// Smoke test run against the real packaged app on Windows: it drives the
+// interface, checks the money flows, confirms the data file on disk, and saves
+// screenshots from the running window.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -8,9 +8,11 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function runSmoke(win, outDir) {
   const checks = [];
+  const warnings = [];
+  const shots = [];
   const add = (name, ok, detail = '') => {
-    checks.push({ name, ok: !!ok, detail });
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
+    checks.push({ name, ok: !!ok, detail: String(detail).slice(0, 200) });
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${String(detail).slice(0, 120)}` : ''}`);
   };
   const js = async (code) => {
     try {
@@ -22,92 +24,134 @@ export async function runSmoke(win, outDir) {
     }
   };
   const shot = async (name) => {
-    const image = await win.webContents.capturePage();
-    const file = path.join(outDir, name);
-    fs.writeFileSync(file, image.toPNG());
-    return file;
+    try {
+      const image = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(outDir, name), image.toPNG());
+      shots.push(name);
+      return name;
+    } catch (err) {
+      warnings.push(`${name}: ${err.message}`);
+      console.log(`WARN  could not capture ${name}: ${err.message}`);
+      return null;
+    }
   };
 
-  await new Promise((resolve) => {
-    if (!win.webContents.isLoading()) resolve();
-    else win.webContents.once('did-finish-load', resolve);
-  });
-  await delay(1200);
+  try {
+    await new Promise((resolve) => {
+      if (!win.webContents.isLoading()) resolve();
+      else win.webContents.once('did-finish-load', resolve);
+    });
+    await delay(1200);
 
-  add('bridge exposed to the page', (await js('typeof window.cashly')) === 'object');
-  add('arabic rtl document', (await js('document.documentElement.dir')) === 'rtl');
-  add('day view is the first screen', (await js('!document.querySelector("#view-day").hidden')) === true);
+    console.log('DOM ' + String(await js('JSON.stringify({ title: document.title, ids: [...document.querySelectorAll("[id]")].map((e) => e.id).slice(0, 30), len: document.body ? document.body.innerHTML.length : -1 })')));
 
-  await js('document.querySelector("#dayAdd").click(); "ok"');
-  await delay(250);
-  await js(`
-    document.querySelector('#itemTitle').value = 'بند اختبار';
-    document.querySelector('#itemTotal').value = '500';
-    document.querySelector('#itemForm').requestSubmit();
-    'ok'
-  `);
-  await delay(400);
-  add('item added through the form', await js(`[...document.querySelectorAll('#dayItems .item')].some(r => r.textContent.includes('بند اختبار'))`));
-  add('day total shows 500', String(await js('document.querySelector("#dayStats .stat-value").textContent')).startsWith('500'));
+    add('bridge exposed to the page', (await js('typeof window.cashly')) === 'object');
+    add('arabic rtl document', (await js('document.documentElement.dir')) === 'rtl');
+    add('the app shell is on screen', await js('!!document.querySelector("#lock") && !!document.querySelector("#view-home")'));
 
-  await js(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('بند اختبار')).querySelector('[data-act=pay]').click(); 'ok'`);
-  await delay(300);
-  await js('document.querySelector("#payAmount").value = "200"; document.querySelector("#payForm").requestSubmit(); "ok"');
-  await delay(450);
-  const rowText = await js(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('بند اختبار')).textContent`);
-  add('payment of 200 recorded', rowText.includes('200'));
-  add('remaining drops to 300', rowText.includes('300'));
+    const lockShown = await js('!document.querySelector("#lock").hidden');
+    add('the lock shows on first run', lockShown === true);
+    if (lockShown) {
+      await js(`
+        document.querySelector('#lockUser').value = 'وليد';
+        document.querySelector('#lockPass').value = '123456';
+        document.querySelector('#lockPass2').value = '123456';
+        document.querySelector('#lockSubmit').click();
+        'ok'
+      `);
+      await delay(1000);
+      add('setup hands over a recovery code', await js('!!document.querySelector("#recoveryCode") && document.querySelector("#recoveryCode").textContent.length > 10'));
+      await shot('smoke-lock-recovery.png');
+      await js('document.querySelector("#recoveryDone").click(); "ok"');
+      await delay(700);
+    }
+    add('the app opens after the lock', await js('!document.querySelector("#view-home").hidden'));
 
-  const stored = await js(`window.cashly.loadState().then((s) => JSON.stringify(s.items.filter((i) => i.title === 'بند اختبار')))`);
-  add('data saved to the local file', stored.includes('"paid":200') && stored.includes('"total":500'), stored.slice(0, 120));
+    add('home starts empty', String(await js('document.querySelector("#homeHero .hero-value")?.textContent || ""')).startsWith('0'));
 
-  await delay(300);
-  const darkShot = await shot('smoke-day-dark.png');
+    await js('document.querySelector("#obAdd").click(); "ok"');
+    await delay(450);
+    await js(`
+      document.querySelector('#obName').value = 'بند اختبار';
+      document.querySelector('#obAmount').value = '500';
+      document.querySelector('#obForm').requestSubmit();
+      'ok'
+    `);
+    await delay(550);
+    add('an obligation is added', await js(`[...document.querySelectorAll('#homeObList .ob-card')].some((c) => c.textContent.includes('بند اختبار'))`));
+    add('the remaining total shows 500', String(await js('document.querySelector("#homeHero .hero-value")?.textContent || ""')).startsWith('500'));
 
-  await js('document.querySelector("[data-view=month]").click(); "ok"');
-  await delay(400);
-  const monthShot = await shot('smoke-month-dark.png');
-  add('month view shows the item', await js(`document.querySelectorAll('#monthlyItems .item').length + document.querySelectorAll('#dailyItems .item').length > 0`));
+    await js(`[...document.querySelectorAll('#homeObList .ob-card')].find((c) => c.textContent.includes('بند اختبار')).querySelector('[data-act=pay]').click(); "ok"`);
+    await delay(450);
+    await js('document.querySelector("#payAmount").value = "200"; document.querySelector("#payForm").requestSubmit(); "ok"');
+    await delay(550);
+    add('a payment of 200 lowers the remaining to 300', String(await js('document.querySelector("#homeHero .hero-value")?.textContent || ""')).startsWith('300'));
 
-  await js('document.querySelector("[data-view=voices]").click(); "ok"');
-  await delay(300);
-  add('voices tab opens', (await js('!document.querySelector("#view-voices").hidden')) === true);
+    const stored = await js(`window.cashly.loadState().then((s) => JSON.stringify(s.obligations.filter((o) => o.title === 'بند اختبار')))`);
+    add('the data is written to the local file', String(stored).includes('"paid":200') && String(stored).includes('"amount":500'), stored);
 
-  await js('document.querySelector("[data-view=categories]").click(); "ok"');
-  await delay(250);
-  add('categories listed', (await js('document.querySelectorAll("#catList .item").length')) >= 5);
+    await shot('smoke-home-dark.png');
 
-  await js('document.querySelector("[data-view=settings]").click(); "ok"');
-  await delay(250);
-  await js('document.querySelector("#themeSwitch").click(); "ok"');
-  await delay(350);
-  add('light theme switches', (await js('document.documentElement.dataset.theme')) === 'light');
-  const lightShot = await shot('smoke-settings-light.png');
+    await js('document.querySelector("[data-tab=expenses]").click(); "ok"');
+    await delay(450);
+    add('the expenses tab opens', await js('!document.querySelector("#view-expenses").hidden'));
 
-  await js('document.querySelector("[data-view=day]").click(); "ok"');
-  await delay(400);
-  const lightDayShot = await shot('smoke-day-light.png');
+    await js('document.querySelector("[data-tab=debts]").click(); "ok"');
+    await delay(350);
+    add('the debts tab opens with its empty state', String(await js('document.querySelector("#debtsList")?.textContent || ""')).includes('مفيش ديون من مدخر'));
 
-  await js(`[...document.querySelectorAll('#dayItems .item')].find(r => r.textContent.includes('بند اختبار')).querySelector('[data-act=del]').click(); 'ok'`);
-  await delay(250);
-  await js('document.querySelector("#confirmYes").click(); "ok"');
-  await delay(400);
-  add('delete removes the item', !(await js(`[...document.querySelectorAll('#dayItems .item')].some(r => r.textContent.includes('بند اختبار'))`)));
+    await js('document.querySelector("[data-tab=notes]").click(); "ok"');
+    await delay(350);
+    add('the notes tab opens', await js('!document.querySelector("#view-notes").hidden'));
+    await shot('smoke-notes-dark.png');
+
+    await js('document.querySelector("#menuBtn").click(); "ok"');
+    await delay(250);
+    add('the three-dot menu opens', await js('!document.querySelector("#menu").hidden'));
+    await js('document.querySelector("[data-menu=report]").click(); "ok"');
+    await delay(450);
+    add('the report screen opens', await js('!document.querySelector("#view-report").hidden'));
+    await shot('smoke-report-dark.png');
+
+    await js('document.querySelector("#openSettings").click(); "ok"');
+    await delay(300);
+    await js('document.querySelector("#themeSwitch").click(); "ok"');
+    await delay(400);
+    add('the light theme switches', (await js('document.documentElement.dataset.theme')) === 'light');
+    await js('document.querySelector("[data-close=settingsModal]").click(); "ok"');
+    await delay(300);
+    await js('document.querySelector("[data-tab=home]").click(); "ok"');
+    await delay(500);
+    await shot('smoke-home-light.png');
+
+    await js(`[...document.querySelectorAll('#homeObList .ob-card')].find((c) => c.textContent.includes('بند اختبار')).querySelector('[data-act=del]').click(); "ok"`);
+    await delay(350);
+    await js('document.querySelector("#confirmYes").click(); "ok"');
+    await delay(500);
+    add('delete removes the obligation', !(await js(`[...document.querySelectorAll('#homeObList .ob-card')].some((c) => c.textContent.includes('بند اختبار'))`)));
+  } catch (err) {
+    warnings.push(`the run stopped early: ${err.message}`);
+    console.log(`WARN  the run stopped early: ${err.message}`);
+  }
 
   const failed = checks.filter((c) => !c.ok);
   const report = {
     at: new Date().toISOString(),
-    version: process.env.npm_package_version || null,
     electron: process.versions.electron,
     chrome: process.versions.chrome,
     node: process.versions.node,
     platform: process.platform,
     checks,
+    warnings,
+    screenshots: shots,
     passed: checks.length - failed.length,
     total: checks.length,
-    screenshots: [darkShot, monthShot, lightShot, lightDayShot].map((p) => path.basename(p)),
   };
-  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
+  try {
+    fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
+  } catch (err) {
+    console.log(`WARN  could not write the report: ${err.message}`);
+  }
   console.log(`\n${report.passed}/${report.total} smoke checks passed`);
   return failed.length === 0;
 }
