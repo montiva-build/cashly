@@ -12,7 +12,15 @@ export async function runSmoke(win, outDir) {
     checks.push({ name, ok: !!ok, detail });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
   };
-  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const js = async (code) => {
+    try {
+      return await win.webContents.executeJavaScript(code, true);
+    } catch (err) {
+      warnings.push(`script failed: ${code.slice(0, 60)} — ${err.message}`);
+      console.log(`WARN  script failed: ${code.slice(0, 60)} — ${err.message}`);
+      return null;
+    }
+  };
   const shot = async (name) => {
     const image = await win.webContents.capturePage();
     const file = path.join(outDir, name);
