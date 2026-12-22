@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import crypto from 'node:crypto';
 import { normalizeState, emptyState } from '../src/model.js';
 
 const isDev = !app.isPackaged;
@@ -28,6 +29,39 @@ const userDataDir = () => app.getPath('userData');
 const dataFile = () => path.join(userDataDir(), 'cashly.json');
 const voiceDir = () => path.join(userDataDir(), 'voice');
 const windowStateFile = () => path.join(userDataDir(), 'window-state.json');
+const authFile = () => path.join(userDataDir(), 'auth.json');
+
+/* ---- the lock: username and password, stored only as salted hashes ---- */
+function hashSecret(secret, salt) {
+  return crypto.scryptSync(String(secret), salt, 64).toString('hex');
+}
+
+function makeRecoveryCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(16);
+  let out = '';
+  for (let i = 0; i < 16; i += 1) out += alphabet[bytes[i] % alphabet.length];
+  return out.match(/.{1,4}/g).join('-');
+}
+
+function normaliseCode(code) {
+  return String(code || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+}
+
+function readAuth() {
+  const a = readJson(authFile(), null);
+  return a && a.hash && a.username ? a : null;
+}
+
+function writeAuth(auth) {
+  fs.writeFileSync(authFile(), JSON.stringify(auth, null, 2), { mode: 0o600 });
+}
+
+function sameHash(secret, salt, expected) {
+  const got = Buffer.from(hashSecret(secret, salt), 'hex');
+  const want = Buffer.from(String(expected), 'hex');
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
 
 function ensureDirs() {
   fs.mkdirSync(userDataDir(), { recursive: true });
@@ -160,6 +194,70 @@ app.whenReady().then(() => {
     } catch {
       return new Response('bad request', { status: 400 });
     }
+  });
+
+  ipcMain.handle('auth:status', () => {
+    const auth = readAuth();
+    return { configured: !!auth, username: auth ? auth.username : null };
+  });
+
+  ipcMain.handle('auth:setup', async (_e, payload) => {
+    if (readAuth()) return { ok: false, error: 'في حساب موجود بالفعل' };
+    const username = String(payload?.username || '').trim();
+    const password = String(payload?.password || '');
+    if (username.length < 3) return { ok: false, field: 'username', error: 'الاسم لازم ٣ حروف على الأقل' };
+    if (password.length < 6) return { ok: false, field: 'password', error: 'الباسورد لازم ٦ حروف أو أرقام على الأقل' };
+    const salt = crypto.randomBytes(16).toString('hex');
+    const recoverySalt = crypto.randomBytes(16).toString('hex');
+    const recovery = makeRecoveryCode();
+    writeAuth({
+      version: 1,
+      username,
+      salt,
+      hash: hashSecret(password, salt),
+      recoverySalt,
+      recoveryHash: hashSecret(normaliseCode(recovery), recoverySalt),
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true, recovery, username };
+  });
+
+  ipcMain.handle('auth:login', async (_e, payload) => {
+    const auth = readAuth();
+    if (!auth) return { ok: false, error: 'مفيش حساب على الجهاز ده' };
+    const username = String(payload?.username || '').trim();
+    const password = String(payload?.password || '');
+    if (username.toLowerCase() !== auth.username.toLowerCase() || !sameHash(password, auth.salt, auth.hash)) {
+      return { ok: false, error: 'الاسم أو الباسورد مش مظبوط' };
+    }
+    return { ok: true, username: auth.username };
+  });
+
+  ipcMain.handle('auth:recover', async (_e, payload) => {
+    const auth = readAuth();
+    if (!auth) return { ok: false, error: 'مفيش حساب على الجهاز ده' };
+    const code = normaliseCode(payload?.code);
+    const password = String(payload?.password || '');
+    if (!auth.recoveryHash || !sameHash(code, auth.recoverySalt, auth.recoveryHash)) {
+      return { ok: false, error: 'كود الاسترجاع مش مظبوط' };
+    }
+    if (password.length < 6) return { ok: false, field: 'password', error: 'الباسورد الجديد لازم ٦ حروف على الأقل' };
+    const salt = crypto.randomBytes(16).toString('hex');
+    writeAuth({ ...auth, salt, hash: hashSecret(password, salt), changedAt: new Date().toISOString() });
+    return { ok: true };
+  });
+
+  ipcMain.handle('auth:change-password', async (_e, payload) => {
+    const auth = readAuth();
+    if (!auth) return { ok: false, error: 'مفيش حساب' };
+    if (!sameHash(String(payload?.current || ''), auth.salt, auth.hash)) {
+      return { ok: false, error: 'الباسورد الحالي مش مظبوط' };
+    }
+    const next = String(payload?.next || '');
+    if (next.length < 6) return { ok: false, field: 'password', error: 'الباسورد الجديد لازم ٦ حروف على الأقل' };
+    const salt = crypto.randomBytes(16).toString('hex');
+    writeAuth({ ...auth, salt, hash: hashSecret(next, salt), changedAt: new Date().toISOString() });
+    return { ok: true };
   });
 
   ipcMain.handle('state:load', () => loadState());

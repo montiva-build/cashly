@@ -1,6 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cashly', {
+  authStatus: () => ipcRenderer.invoke('auth:status'),
+  authSetup: (payload) => ipcRenderer.invoke('auth:setup', payload),
+  authLogin: (payload) => ipcRenderer.invoke('auth:login', payload),
+  authRecover: (payload) => ipcRenderer.invoke('auth:recover', payload),
+  authChangePassword: (payload) => ipcRenderer.invoke('auth:change-password', payload),
   loadState: () => ipcRenderer.invoke('state:load'),
   saveState: (state) => ipcRenderer.invoke('state:save', state),
   appInfo: () => ipcRenderer.invoke('app:info'),
