@@ -2,58 +2,67 @@
 @font-face { font-family: 'Almarai'; src: url('fonts/Almarai-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Almarai'; src: url('fonts/Almarai-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
 
-/* Palette tokens: one place to change the colours. */
+/* Palette: dark teal surface with an orange accent. One file: swap the values and the whole app follows. */
 :root,
 :root[data-theme='dark'] {
-  --bg: #08090c;
-  --panel: #0d0f14;
-  --card: #111720;
-  --card-2: #16202c;
-  --line: #1d2735;
-  --line-soft: #161f2a;
-  --text: #f5f7fa;
-  --text-2: #cfd8e3;
-  --muted: #93a1b3;
-  --muted-2: #64748b;
-  --gold: #e8b44a;
-  --gold-2: #c9942f;
-  --gold-soft: rgba(232, 180, 74, 0.13);
-  --gold-line: rgba(232, 180, 74, 0.34);
-  --navy-1: #0d1f33;
-  --navy-2: #17324e;
-  --navy-line: rgba(90, 140, 190, 0.22);
-  --green: #46c08a;
-  --green-soft: rgba(70, 192, 138, 0.13);
+  --bg: #06100f;
+  --panel: #0a1716;
+  --card: #0e1e1c;
+  --card-2: #132826;
+  --line: #1c3431;
+  --line-soft: #162b29;
+  --text: #f3f8f7;
+  --text-2: #c9dcd8;
+  --muted: #8ea8a3;
+  --muted-2: #62807b;
+  --accent: #f08a3c;
+  --accent-2: #d3702a;
+  --accent-soft: rgba(240, 138, 60, 0.14);
+  --accent-line: rgba(240, 138, 60, 0.36);
+  --navy-1: #0a201e;
+  --navy-2: #123432;
+  --navy-line: rgba(110, 200, 185, 0.18);
+  --green: #3fc08d;
+  --green-soft: rgba(63, 192, 141, 0.14);
   --red: #e2604f;
-  --red-soft: rgba(226, 96, 79, 0.13);
+  --red-soft: rgba(226, 96, 79, 0.14);
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   --radius: 18px;
   --radius-sm: 12px;
+  /* older names kept as aliases so nothing else has to change */
+  --gold: var(--accent);
+  --gold-2: var(--accent-2);
+  --gold-soft: var(--accent-soft);
+  --gold-line: var(--accent-line);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --bg: #f4f2ec;
+  --bg: #f2f6f5;
   --panel: #ffffff;
   --card: #ffffff;
-  --card-2: #f7f4ec;
-  --line: #e2dccd;
-  --line-soft: #ece7da;
-  --text: #10151b;
-  --text-2: #333c47;
-  --muted: #5d6875;
-  --muted-2: #8b95a1;
-  --gold: #b3822a;
-  --gold-2: #97681a;
-  --gold-soft: rgba(179, 130, 42, 0.12);
-  --gold-line: rgba(179, 130, 42, 0.3);
-  --navy-1: #e8eef6;
-  --navy-2: #d5e2f0;
-  --navy-line: rgba(60, 110, 160, 0.18);
+  --card-2: #eef4f3;
+  --line: #dbe6e4;
+  --line-soft: #e8f0ef;
+  --text: #0c1614;
+  --text-2: #2b3a37;
+  --muted: #5a6f6b;
+  --muted-2: #869996;
+  --accent: #c26a25;
+  --accent-2: #a3551a;
+  --accent-soft: rgba(194, 106, 37, 0.12);
+  --accent-line: rgba(194, 106, 37, 0.3);
+  --navy-1: #e4efed;
+  --navy-2: #d2e4e1;
+  --navy-line: rgba(20, 90, 80, 0.14);
   --green: #1f9463;
   --green-soft: rgba(31, 148, 99, 0.12);
   --red: #c0432f;
   --red-soft: rgba(192, 67, 47, 0.1);
-  --shadow: 0 14px 30px rgba(24, 20, 10, 0.12);
+  --shadow: 0 14px 30px rgba(8, 24, 22, 0.12);
+  --gold: var(--accent);
+  --gold-2: var(--accent-2);
+  --gold-soft: var(--accent-soft);
+  --gold-line: var(--accent-line);
   color-scheme: light;
 }

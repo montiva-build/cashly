@@ -108,6 +108,7 @@ async function main() {
   await goto(`${BASE}?fresh=2#home`);
   await waitFor('!document.querySelector("#lock").hidden && !!document.querySelector("#lockBody h2")');
 
+  const lockShot = await shot('00-lock-setup');
   check('first run shows the lock setup', await evaluate('document.querySelector("#lockBody h2").textContent.includes("اعمل حسابك")'));
   await evaluate(`
     document.querySelector('#lockUser').value = 'وليد';
@@ -234,13 +235,26 @@ async function main() {
   await evaluate('document.querySelector("[data-close=settingsModal]").click()');
   await sleep(250);
   const lightHome = await shot('07-home-light');
+
+  await evaluate('document.querySelector("#obAdd").click()');
+  await sleep(300);
+  const obShot = await shot('09-dialog-obligation');
+  await evaluate('document.querySelector("[data-close=obModal]").click()');
+  await evaluate('document.querySelector("[data-tab=expenses]").click(); document.querySelector("#expAdd").click()');
+  await sleep(300);
+  const expShotDlg = await shot('10-dialog-expense');
+  await evaluate('document.querySelector("[data-close=expModal]").click()');
+  await evaluate('document.querySelector("[data-tab=debts]").click(); document.querySelector("#debtAdd").click()');
+  await sleep(300);
+  const debtShotDlg = await shot('11-dialog-debt');
+  await evaluate('document.querySelector("[data-close=debtModal]").click()');
   await evaluate('document.querySelector("[data-tab=expenses]").click()');
   await sleep(300);
   const lightExp = await shot('08-expenses-light');
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-  console.log(`shots: ${homeShot}, ${expShot}, ${paidShot}, ${debtShot}, ${noteShot}, ${reportShot}, ${lightHome}, ${lightExp}`);
+  console.log(`shots: ${homeShot}, ${expShot}, ${paidShot}, ${debtShot}, ${lockShot}, ${noteShot}, ${reportShot}, ${lightHome}, ${lightExp}, ${obShot}, ${expShotDlg}, ${debtShotDlg}`);
 
   ws.close();
   chrome.kill('SIGKILL');

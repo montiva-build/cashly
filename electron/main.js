@@ -137,7 +137,7 @@ function createWindow() {
     frame: false,
     backgroundColor: '#0A0A0D',
     title: APP_NAME,
-    icon: path.join(import.meta.dirname, '..', 'build', 'icon.png'),
+    icon: path.join(import.meta.dirname, '..', 'src', 'icon.png'),
     webPreferences: {
       preload: path.join(import.meta.dirname, 'preload.cjs'),
       contextIsolation: true,
