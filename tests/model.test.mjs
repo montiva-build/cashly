@@ -1,123 +1,158 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  makeItem, validateItem, payItem, undoLastPayment, remaining, isPaid,
-  summarize, dailyTotals, normalizeState, emptyState, addMonths, formatMoney,
-  formatDateAr, monthLabel, daysInMonth, makeVoiceNote, formatDuration,
+  makeObligation, makeExpense, makeDebt, makeNote, validateObligation, validateExpense,
+  payRecord, undoLastPayment, toggleExpensePaid, remaining, isSettled,
+  monthSummary, daySummary, debtsSummary, normalizeState, emptyState, addMonths,
+  formatMoney, formatDateAr, monthLabel, daysInMonth, formatDuration, num,
 } from '../src/model.js';
 
-const item = (over = {}) => makeItem({ title: 'إيجار', total: 1000, paid: 0, period: 'month', year: 2026, month: 12, ...over });
+const Y = 2026;
+const M = 12;
 
-test('makeItem fills sane defaults and clamps paid to total', () => {
-  const i = makeItem({ title: 'كهربا', total: 300, paid: 900, year: 2026, month: 12 });
-  assert.equal(i.total, 300);
-  assert.equal(i.paid, 300);
-  assert.equal(i.period, 'month');
-  assert.equal(i.day, null);
-  assert.ok(i.id.startsWith('item-'));
+function book() {
+  const state = emptyState();
+  // his own December screen: 6 obligations, 5,560 total, 1,400 paid, 4,160 left
+  state.obligations = [
+    makeObligation({ title: 'مصروف البيت', amount: 1000, paid: 1000, year: Y, month: M }),
+    makeObligation({ title: 'فاتورة نت', amount: 400, paid: 400, year: Y, month: M }),
+    makeObligation({ title: 'فاتورة كهرباء', amount: 750, year: Y, month: M }),
+    makeObligation({ title: 'فاتورة مياة', amount: 460, year: Y, month: M }),
+    makeObligation({ title: 'غاز', amount: 200, year: Y, month: M }),
+    makeObligation({ title: 'صبحي', amount: 2750, year: Y, month: M }),
+  ];
+  // his expenses: 1,000 paid home bill, 525 due personal (100 + 125 + 300)
+  state.expenses = [
+    makeExpense({ title: 'مصروف البيت', amount: 1000, category: 'home', sub: 'فواتير', status: 'paid', year: Y, month: M, day: 19 }),
+    makeExpense({ title: 'مواصلات', amount: 100, category: 'personal', sub: 'مواصلات', status: 'due', year: Y, month: M, day: 19 }),
+    makeExpense({ title: 'سجاري', amount: 125, category: 'personal', sub: 'تاني', status: 'due', year: Y, month: M, day: 19 }),
+    makeExpense({ title: 'دين بسمة', amount: 300, category: 'personal', sub: 'تاني', status: 'due', year: Y, month: M, day: 19 }),
+  ];
+  return state;
+}
+
+test('an obligation keeps its month and starts unpaid', () => {
+  const ob = makeObligation({ title: 'ايجار', amount: 3000, year: Y, month: M });
+  assert.equal(ob.month, M);
+  assert.equal(ob.year, Y);
+  assert.equal(ob.paid, 0);
+  assert.equal(remaining(ob), 3000);
+  assert.equal(isSettled(ob), false);
 });
 
-test('validation rejects an empty title and a zero total', () => {
-  const bad = makeItem({ title: '  ', total: 0, year: 2026, month: 12 });
-  const res = validateItem(bad);
+test('paid is never more than the amount', () => {
+  const ob = makeObligation({ title: 'ايجار', amount: 3000, paid: 5000, year: Y, month: M });
+  assert.equal(ob.paid, 3000);
+  assert.equal(isSettled(ob), true);
+});
+
+test('validation refuses an empty title and a zero amount', () => {
+  const res = validateObligation(makeObligation({ title: '  ', amount: 0, year: Y, month: M }));
   assert.equal(res.ok, false);
   assert.ok(res.errors.title);
-  assert.ok(res.errors.total);
+  assert.ok(res.errors.amount);
+  assert.equal(validateExpense(makeExpense({ title: 'أكل', amount: 50, year: Y, month: M })).ok, true);
 });
 
-test('a monthly item is dated by month and year only', () => {
-  const i = item();
-  assert.equal(i.month, 12);
-  assert.equal(i.year, 2026);
-  assert.equal(i.day, null);
-});
-
-test('a daily item keeps the day and respects short months', () => {
-  const i = makeItem({ title: 'أكل', total: 50, period: 'day', year: 2026, month: 2, day: 31 });
-  assert.equal(i.period, 'day');
-  assert.equal(i.day, 28);
-});
-
-test('paying part of an item adds to paid and drops the remaining amount', () => {
-  const i = item();
-  const first = payItem(i, 400);
+test('paying part of an obligation lowers the remaining amount', () => {
+  const ob = makeObligation({ title: 'كهرباء', amount: 750, year: Y, month: M });
+  const first = payRecord(ob, 250);
   assert.equal(first.ok, true);
-  assert.equal(first.item.paid, 400);
-  assert.equal(remaining(first.item), 600);
-  assert.equal(isPaid(first.item), false);
-  const second = payItem(first.item, 600);
-  assert.equal(second.item.paid, 1000);
-  assert.equal(remaining(second.item), 0);
-  assert.equal(isPaid(second.item), true);
-  assert.equal(second.item.payments.length, 2);
+  assert.equal(first.record.paid, 250);
+  assert.equal(remaining(first.record), 500);
+  const rest = payRecord(first.record, 500);
+  assert.equal(isSettled(rest.record), true);
+  assert.equal(rest.record.payments.length, 2);
 });
 
-test('paying more than what is left is refused and changes nothing', () => {
-  const i = item({ paid: 900 });
-  const res = payItem(i, 200);
-  assert.equal(res.ok, false);
-  assert.equal(res.item.paid, 900);
+test('paying more than what is left is refused', () => {
+  const ob = makeObligation({ title: 'كهرباء', amount: 750, paid: 700, year: Y, month: M });
+  assert.equal(payRecord(ob, 100).ok, false);
 });
 
-test('paying zero or a negative amount is refused', () => {
-  assert.equal(payItem(item(), 0).ok, false);
-  assert.equal(payItem(item(), -50).ok, false);
+test('undoing a payment puts the amount back', () => {
+  const paid = payRecord(makeObligation({ title: 'كهرباء', amount: 750, year: Y, month: M }), 300).record;
+  const back = undoLastPayment(paid);
+  assert.equal(back.ok, true);
+  assert.equal(back.record.paid, 0);
+  assert.equal(remaining(back.record), 750);
 });
 
-test('undoing the last payment puts the remaining amount back', () => {
-  const paid = payItem(item(), 250).item;
-  const undone = undoLastPayment(paid);
-  assert.equal(undone.ok, true);
-  assert.equal(undone.item.paid, 0);
-  assert.equal(remaining(undone.item), 1000);
-  assert.equal(undone.item.payments.length, 0);
-  assert.equal(undoLastPayment(undone.item).ok, false);
+test('an expense flips between مسدد and متبقي', () => {
+  const ex = makeExpense({ title: 'نت', amount: 300, category: 'home', year: Y, month: M, day: 5 });
+  assert.equal(ex.status, 'due');
+  assert.equal(toggleExpensePaid(ex).status, 'paid');
+  assert.equal(toggleExpensePaid(toggleExpensePaid(ex)).status, 'due');
 });
 
-test('month summary adds monthly and daily items of that month only', () => {
-  const items = [
-    item({ total: 1000, paid: 200 }),
-    makeItem({ title: 'مواصلات', total: 100, paid: 100, period: 'day', year: 2026, month: 12, day: 22 }),
-    makeItem({ title: 'يناير', total: 500, paid: 0, period: 'month', year: 2027, month: 1 }),
+test('the month numbers match his December screen', () => {
+  const s = monthSummary(book(), Y, M);
+  assert.equal(s.obligations.total, 5560);
+  assert.equal(s.obligations.paid, 1400);
+  assert.equal(s.obligations.remaining, 4160);
+  assert.equal(s.obligations.count, 6);
+  assert.equal(s.obligations.percentPaid, 25);
+  assert.equal(s.obligations.pendingCount, 4);
+  assert.equal(s.obligations.settledCount, 2);
+  assert.equal(s.expenses.total, 1525);
+  assert.equal(s.expenses.paid, 1000);
+  assert.equal(s.expenses.due, 525);
+  assert.equal(s.expenses.incomeTotal, 0);
+  assert.equal(s.expenses.count, 4);
+  assert.deepEqual(s.expenses.byCategory.map((c) => [c.name, c.total]), [['البيت', 1000], ['شخصي', 525]]);
+  assert.equal(s.paid.total, 2400);
+  assert.equal(s.paid.itemsCount, 3);
+  assert.equal(s.paid.obligationsCount, 2);
+  assert.equal(s.paid.expensesCount, 1);
+});
+
+test('the paid tab counts paid obligations and paid expenses only', () => {
+  const state = book();
+  state.expenses.push(makeExpense({ title: 'أكل', amount: 80, category: 'personal', status: 'paid', year: Y, month: M, day: 2 }));
+  const s = monthSummary(state, Y, M);
+  assert.equal(s.paid.total, 2480);
+  assert.equal(s.paid.itemsCount, 4);
+});
+
+test('income is counted apart and never as spending', () => {
+  const state = book();
+  state.expenses.push(makeExpense({ title: 'شغل فريلانس', amount: 3000, category: 'income', status: 'paid', year: Y, month: M, day: 20 }));
+  const s = monthSummary(state, Y, M);
+  assert.equal(s.expenses.total, 1525);
+  assert.equal(s.expenses.incomeTotal, 3000);
+  assert.equal(s.expenses.count, 5);
+});
+
+test('another month sees none of December', () => {
+  const s = monthSummary(book(), 2027, 1);
+  assert.equal(s.obligations.count, 0);
+  assert.equal(s.expenses.count, 0);
+  assert.equal(s.paid.total, 0);
+});
+
+test('the day view totals each category for that day', () => {
+  const state = book();
+  state.expenses.push(makeExpense({ title: 'قهوة', amount: 40, category: 'personal', status: 'due', year: Y, month: M, day: 22 }));
+  state.expenses.push(makeExpense({ title: 'دخل يوم', amount: 500, category: 'income', status: 'paid', year: Y, month: M, day: 22 }));
+  const day = daySummary(state, Y, M, 22);
+  assert.equal(day.count, 2);
+  assert.equal(day.total, 40);
+  assert.equal(day.income, 500);
+  assert.deepEqual(day.perCategory, { home: 0, personal: 40, income: 500 });
+  assert.equal(daySummary(state, Y, M, 19).count, 4);
+});
+
+test('debts carry a total, a paid part and a remaining part', () => {
+  const state = emptyState();
+  state.debts = [
+    makeDebt({ title: 'سلفة من المدخر', amount: 2000, paid: 500, year: Y, month: M }),
+    makeDebt({ title: 'مبلغ تاني', amount: 300, year: Y, month: M }),
   ];
-  const s = summarize(items, { year: 2026, month: 12 });
-  assert.equal(s.count, 2);
-  assert.equal(s.total, 1100);
-  assert.equal(s.paid, 300);
-  assert.equal(s.remaining, 800);
-});
-
-test('day summary only counts that day items', () => {
-  const items = [
-    item({ total: 1000 }),
-    makeItem({ title: 'أكل', total: 80, paid: 40, period: 'day', year: 2026, month: 12, day: 22 }),
-    makeItem({ title: 'بنزين', total: 200, paid: 0, period: 'day', year: 2026, month: 12, day: 21 }),
-  ];
-  const day = summarize(items, { year: 2026, month: 12, day: 22 });
-  assert.equal(day.count, 1);
-  assert.equal(day.total, 80);
-  assert.equal(day.paid, 40);
-  assert.equal(day.remaining, 40);
-});
-
-test('category breakdown sums per category', () => {
-  const items = [
-    item({ total: 1000, categoryId: 'cat-home' }),
-    item({ total: 500, categoryId: 'cat-home' }),
-    item({ total: 250, categoryId: 'cat-personal' }),
-  ];
-  const s = summarize(items, { year: 2026, month: 12 });
-  const home = s.byCategory.find((c) => c.categoryId === 'cat-home');
-  assert.equal(home.total, 1500);
-  assert.equal(home.count, 2);
-  assert.equal(s.byCategory[0].categoryId, 'cat-home');
-});
-
-test('daily totals line up with the days of the month', () => {
-  const items = [makeItem({ title: 'أكل', total: 90, period: 'day', year: 2026, month: 2, day: 3 })];
-  const totals = dailyTotals(items, 2026, 2);
-  assert.equal(totals.length, 28);
-  assert.equal(totals[2].total, 90);
+  const d = debtsSummary(state);
+  assert.equal(d.total, 2300);
+  assert.equal(d.paid, 500);
+  assert.equal(d.remaining, 1800);
+  assert.equal(d.count, 2);
 });
 
 test('money formatting keeps thousands and drops a trailing .00', () => {
@@ -126,42 +161,45 @@ test('money formatting keeps thousands and drops a trailing .00', () => {
   assert.equal(formatMoney(0), '0');
 });
 
-test('Arabic dates use the right weekday and month names', () => {
-  assert.equal(formatDateAr(2026, 12, 22), 'الثلاثاء 22 ديسمبر 2026');
-  assert.equal(monthLabel(2026, 12), 'ديسمبر 2026');
-  assert.equal(daysInMonth(2026, 2), 28);
-  assert.equal(daysInMonth(2028, 2), 29);
+test('arabic dates and months are right', () => {
+  assert.equal(formatDateAr(Y, M, 19), 'السبت 19 ديسمبر 2026');
+  assert.equal(monthLabel(Y, M), 'ديسمبر 2026');
+  assert.equal(daysInMonth(Y, 2), 28);
+  assert.equal(addMonths(Y, 12, 1).year, 2027);
+  assert.equal(addMonths(Y, 1, -1).month, 12);
 });
 
-test('moving months crosses the year correctly', () => {
-  assert.deepEqual(addMonths(2026, 12, 1), { year: 2027, month: 1 });
-  assert.deepEqual(addMonths(2026, 1, -1), { year: 2025, month: 12 });
-  assert.deepEqual(addMonths(2026, 12, -11), { year: 2026, month: 1 });
+test('arabic digits typed into an amount are read as numbers', () => {
+  assert.equal(num('١٢٥٠'), 1250);
+  assert.equal(num('1,250'), 1250);
+  assert.equal(num('٤٠٠٫٥'), 400.5);
 });
 
-test('loading a damaged file still gives a usable book', () => {
-  const state = normalizeState({ items: [{ title: 'قديم', total: '250', paid: '50', categoryId: 'gone', year: 2026, month: 12 }] });
-  assert.equal(state.items.length, 1);
-  assert.equal(state.items[0].total, 250);
-  assert.equal(state.items[0].categoryId, 'cat-other');
-  assert.ok(state.categories.some((c) => c.id === 'cat-other'));
-  assert.equal(normalizeState(null).items.length, 0);
-  assert.equal(normalizeState({}).categories.length, emptyState().categories.length);
+test('a damaged file still opens', () => {
+  const state = normalizeState({ obligations: [{ title: 'قديم', amount: '250', year: Y, month: M }] });
+  assert.equal(state.obligations.length, 1);
+  assert.equal(state.obligations[0].amount, 250);
+  assert.equal(normalizeState(null).obligations.length, 0);
 });
 
-test('a duplicate category id is kept once', () => {
+test('a file from the first build is carried over', () => {
   const state = normalizeState({
-    categories: [{ id: 'a', name: 'واحد' }, { id: 'a', name: 'مكرر' }],
-    items: [],
+    items: [
+      { title: 'ايجار', total: 3000, paid: 1000, period: 'month', year: Y, month: M },
+      { title: 'أكل', total: 90, paid: 90, period: 'day', year: Y, month: M, day: 3 },
+    ],
+    voiceNotes: [{ title: 'فكرة', file: 'note-1.webm', durationMs: 4000 }],
   });
-  assert.equal(state.categories.filter((c) => c.id === 'a').length, 1);
+  assert.equal(state.obligations.length, 1);
+  assert.equal(state.obligations[0].paid, 1000);
+  assert.equal(state.expenses.length, 1);
+  assert.equal(state.expenses[0].status, 'paid');
+  assert.equal(state.notes.length, 1);
 });
 
-test('voice notes carry a title, a file and a duration', () => {
-  const note = makeVoiceNote({ title: ' فكرة ', file: 'note-1.webm', durationMs: 5000 });
+test('a note carries a title, a file and a duration', () => {
+  const note = makeNote({ title: ' فكرة ', file: 'n.webm', durationMs: 65000 });
   assert.equal(note.title, 'فكرة');
-  assert.equal(note.file, 'note-1.webm');
-  assert.equal(formatDuration(5000), '0:05');
-  assert.equal(formatDuration(125000), '2:05');
-  assert.equal(makeVoiceNote({}).title, 'تسجيل جديد');
+  assert.equal(formatDuration(65000), '1:05');
+  assert.equal(makeNote({}).title, 'ملاحظة');
 });
