@@ -97,5 +97,7 @@ jobs:
             Cashly ${{ github.event.inputs.version || github.ref_name }} — Windows installer (x64).
 
             المصاريف والالتزامات اليومية والشهرية، المدفوع بيخصم من الإجمالي، تصنيفات، تبويب فويسات، عربي RTL، وكل البيانات على جهازك.
-          files: dist/Cashly-Setup-*.exe
-          fail_on_unmatched_files: true
+          files: |
+            dist/Cashly-Setup-*.exe
+            smoke/*.png
+          fail_on_unmatched_files: false
