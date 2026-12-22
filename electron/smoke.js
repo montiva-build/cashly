@@ -31,6 +31,8 @@ export async function runSmoke(win, outDir) {
   };
   const shot = async (name) => {
     try {
+      try { win.webContents.invalidate(); } catch { /* ignore */ }
+      await delay(900);
       const image = await win.webContents.capturePage();
       fs.writeFileSync(path.join(outDir, name), image.toPNG());
       shots.push(name);
