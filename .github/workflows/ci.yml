@@ -30,9 +30,10 @@ jobs:
         run: |
           $exe = Get-ChildItem dist/win-unpacked/*.exe | Where-Object {{ $_.Name -notlike 'Uninstall*' }} | Select-Object -First 1
           New-Item -ItemType Directory -Force -Path smoke | Out-Null
-          & $exe.FullName --smoke *> smoke/run.log
-          $code = $LASTEXITCODE
-          Get-Content smoke/run.log -ErrorAction SilentlyContinue
+          $proc = Start-Process -FilePath $exe.FullName -ArgumentList '--smoke' -Wait -PassThru -RedirectStandardOutput smoke/out.log -RedirectStandardError smoke/err.log
+          $code = $proc.ExitCode
+          Get-Content smoke/smoke.log -ErrorAction SilentlyContinue
+          Get-Content smoke/out.log -ErrorAction SilentlyContinue
           if ($code -ne 0) {{
             $tail = ((Get-Content smoke/run.log -ErrorAction SilentlyContinue | Select-Object -Last 10) -join ' | ')
             if (-not $tail) {{ $tail = "the app wrote nothing, exit code $code" }}

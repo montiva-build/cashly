@@ -64,12 +64,13 @@ jobs:
           Write-Host "installed at $($installed.FullName)"
           Remove-Item -Recurse -Force smoke -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path smoke | Out-Null
-          & $installed.FullName --smoke *> smoke/run-installed.log
-          $code = $LASTEXITCODE
-          Get-Content smoke/run-installed.log -ErrorAction SilentlyContinue
-          if ($code -ne 0) {
-            $tail = ((Get-Content smoke/run-installed.log -ErrorAction SilentlyContinue | Select-Object -Last 10) -join ' | ')
-            if (-not $tail) { $tail = "the installed app wrote nothing, exit code $code" }
+          $proc = Start-Process -FilePath $installed.FullName -ArgumentList '--smoke' -Wait -PassThru -RedirectStandardOutput smoke/installed-out.log -RedirectStandardError smoke/installed-err.log
+          Write-Host "installed app exit code: $($proc.ExitCode)"
+          Get-Content smoke/smoke.log -ErrorAction SilentlyContinue
+          Get-Content smoke/installed-out.log -ErrorAction SilentlyContinue
+          if ($proc.ExitCode -ne 0) {
+            $tail = ((Get-Content smoke/smoke.log -ErrorAction SilentlyContinue | Select-Object -Last 10) -join ' | ')
+            if (-not $tail) { $tail = "the installed app wrote nothing, exit code $($proc.ExitCode)" }
             Write-Host "::error title=Installed smoke failed::$tail"
             exit 1
           }
