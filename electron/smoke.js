@@ -15,6 +15,7 @@ export async function runSmoke(win, outDir) {
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${String(detail).slice(0, 120)}` : ''}`);
   };
   const js = async (code) => {
+    console.log('STEP ' + code.replace(/\s+/g, ' ').slice(0, 50));
     try {
       return await win.webContents.executeJavaScript(code, true);
     } catch (err) {

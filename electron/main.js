@@ -14,6 +14,10 @@ const SMOKE_DIR = process.env.CASHLY_SMOKE_DIR || path.join(process.cwd(), 'smok
 app.setName(APP_NAME);
 
 if (SMOKE) {
+  // a Windows CI runner has no real display: software rendering only, and no sandbox
+  app.disableHardwareAcceleration();
+  app.commandLine.appendSwitch('disable-gpu');
+  app.commandLine.appendSwitch('no-sandbox');
   fs.mkdirSync(SMOKE_DIR, { recursive: true });
   app.setPath('userData', process.env.CASHLY_SMOKE_USERDATA || path.join(SMOKE_DIR, 'userdata'));
 }
@@ -174,6 +178,10 @@ function createWindow() {
   win.on('maximize', saveBounds);
   win.on('unmaximize', saveBounds);
   win.on('closed', () => { win = null; });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    console.log('RENDERER GONE', JSON.stringify(details));
+  });
+  win.webContents.on('unresponsive', () => console.log('RENDERER UNRESPONSIVE'));
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
