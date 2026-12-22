@@ -14,11 +14,18 @@ const SMOKE_DIR = process.env.CASHLY_SMOKE_DIR || path.join(process.cwd(), 'smok
 app.setName(APP_NAME);
 
 if (SMOKE) {
-  // a Windows CI runner has no real display: software rendering only, and no sandbox
+  // a Windows CI runner has no real display: software rendering only
   app.disableHardwareAcceleration();
   app.commandLine.appendSwitch('disable-gpu');
-  app.commandLine.appendSwitch('no-sandbox');
   fs.mkdirSync(SMOKE_DIR, { recursive: true });
+  try {
+    fs.appendFileSync(path.join(SMOKE_DIR, 'smoke.log'), `START ${new Date().toISOString()} electron ${process.versions.electron}\n`);
+  } catch { /* the log is a convenience, never a reason to stop */ }
+  const logLine = (line) => {
+    try { fs.appendFileSync(path.join(SMOKE_DIR, 'smoke.log'), `${line}\n`); } catch { /* ignore */ }
+    console.log(line);
+  };
+  global.__smokeLog = logLine;
   app.setPath('userData', process.env.CASHLY_SMOKE_USERDATA || path.join(SMOKE_DIR, 'userdata'));
 }
 
@@ -378,6 +385,7 @@ app.whenReady().then(() => {
   createWindow();
 
   if (SMOKE) {
+    if (global.__smokeLog) global.__smokeLog('APP READY');
     import('./smoke.js')
       .then(({ runSmoke }) => runSmoke(win, SMOKE_DIR))
       .then((ok) => app.exit(ok ? 0 : 1))
@@ -390,6 +398,11 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+process.on('uncaughtException', (err) => {
+  if (SMOKE && global.__smokeLog) global.__smokeLog(`UNCAUGHT ${err.stack || err.message}`);
+  console.error(err);
 });
 
 app.on('window-all-closed', () => {

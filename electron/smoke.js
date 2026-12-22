@@ -6,21 +6,26 @@ import path from 'node:path';
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const log = (line) => {
+  if (typeof global.__smokeLog === 'function') global.__smokeLog(line);
+  else console.log(line);
+};
+
 export async function runSmoke(win, outDir) {
   const checks = [];
   const warnings = [];
   const shots = [];
   const add = (name, ok, detail = '') => {
     checks.push({ name, ok: !!ok, detail: String(detail).slice(0, 200) });
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${String(detail).slice(0, 120)}` : ''}`);
+    log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${String(detail).slice(0, 120)}` : ''}`);
   };
   const js = async (code) => {
-    console.log('STEP ' + code.replace(/\s+/g, ' ').slice(0, 50));
+    log('STEP ' + code.replace(/\s+/g, ' ').slice(0, 50));
     try {
       return await win.webContents.executeJavaScript(code, true);
     } catch (err) {
       warnings.push(`script failed: ${code.slice(0, 60)} — ${err.message}`);
-      console.log(`WARN  script failed: ${code.slice(0, 60)} — ${err.message}`);
+      log(`WARN  script failed: ${code.slice(0, 60)} — ${err.message}`);
       return null;
     }
   };
@@ -32,7 +37,7 @@ export async function runSmoke(win, outDir) {
       return name;
     } catch (err) {
       warnings.push(`${name}: ${err.message}`);
-      console.log(`WARN  could not capture ${name}: ${err.message}`);
+      log(`WARN  could not capture ${name}: ${err.message}`);
       return null;
     }
   };
@@ -44,7 +49,7 @@ export async function runSmoke(win, outDir) {
     });
     await delay(1200);
 
-    console.log('DOM ' + String(await js('JSON.stringify({ title: document.title, ids: [...document.querySelectorAll("[id]")].map((e) => e.id).slice(0, 30), len: document.body ? document.body.innerHTML.length : -1 })')));
+    log('DOM ' + String(await js('JSON.stringify({ title: document.title, ids: [...document.querySelectorAll("[id]")].map((e) => e.id).slice(0, 30), len: document.body ? document.body.innerHTML.length : -1 })')));
 
     add('bridge exposed to the page', (await js('typeof window.cashly')) === 'object');
     add('arabic rtl document', (await js('document.documentElement.dir')) === 'rtl');
@@ -132,7 +137,7 @@ export async function runSmoke(win, outDir) {
     add('delete removes the obligation', !(await js(`[...document.querySelectorAll('#homeObList .ob-card')].some((c) => c.textContent.includes('بند اختبار'))`)));
   } catch (err) {
     warnings.push(`the run stopped early: ${err.message}`);
-    console.log(`WARN  the run stopped early: ${err.message}`);
+    log(`WARN  the run stopped early: ${err.message}`);
   }
 
   const failed = checks.filter((c) => !c.ok);
@@ -151,8 +156,8 @@ export async function runSmoke(win, outDir) {
   try {
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
   } catch (err) {
-    console.log(`WARN  could not write the report: ${err.message}`);
+    log(`WARN  could not write the report: ${err.message}`);
   }
-  console.log(`\n${report.passed}/${report.total} smoke checks passed`);
+  log(`${report.passed}/${report.total} smoke checks passed`);
   return failed.length === 0;
 }
